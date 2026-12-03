@@ -15,8 +15,8 @@ const OPTIONS: { key: Setting; title: string; hint: string }[] = [
   },
   {
     key: "allowMemberAdd",
-    title: "Allow members to add new members",
-    hint: "When off, only you can add people to the group.",
+    title: "Allow members to invite people",
+    hint: "When off, only you can send group invitations.",
   },
 ];
 
@@ -80,7 +80,7 @@ export default function GroupPermissions({
 
           return (
             <li
-              className="flex items-center gap-4 rounded-xl border border-white/6 bg-white/[0.025] px-4 py-3.5"
+              className="flex items-center gap-4 rounded-xl border border-white/6 bg-surface-2 px-4 py-3.5"
               key={key}
             >
               <div className="min-w-0 flex-1">

@@ -7,7 +7,6 @@ import PageShell from "@/components/PageShell";
 import { ArrowRightIcon } from "@/components/icons";
 import { authOptions } from "@/lib/auth";
 import { getCurrentUser } from "@/lib/currentUser";
-import { firstName } from "@/lib/format";
 import { getGroupSummaries } from "@/lib/groupSummaries";
 import CreateGroupButton from "./CreateGroupButton";
 import GroupCard from "./GroupCard";
@@ -36,7 +35,7 @@ export default async function Dashboard() {
           </span>
         </p>
         <h1 className="mt-1 flex items-center gap-3 text-4xl font-semibold tracking-tight text-ink sm:text-5xl">
-          {firstName(user?.name ?? session.user.name) || "there"}
+          {user?.name || "there"}
         </h1>
         <p className="mt-2 text-muted sm:text-lg">
           Keep track of shared expenses, all in one place.
@@ -84,7 +83,7 @@ export default async function Dashboard() {
             ))}
           </ul>
         ) : (
-          <div className="rounded-2xl border border-dashed border-white/15 bg-surface/40 p-8 text-center">
+          <div className="rounded-2xl border border-dashed border-white/15 bg-surface p-8 text-center">
             <p className="text-sm text-muted">
               No groups yet. Create your first one above to get started.
             </p>

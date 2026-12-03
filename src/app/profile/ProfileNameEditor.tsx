@@ -5,15 +5,15 @@ import { FormEvent, useState } from "react";
 
 import { PencilIcon } from "@/components/icons";
 
-export default function ProfileNameEditor({ name }: { name: string }) {
+export default function ProfileNameEditor({ field, initialValue }: { field: "name" | "username"; initialValue: string }) {
   const router = useRouter();
   const [isEditing, setIsEditing] = useState(false);
-  const [value, setValue] = useState(name);
+  const [value, setValue] = useState(initialValue);
   const [error, setError] = useState("");
   const [isSaving, setIsSaving] = useState(false);
 
   function startEditing() {
-    setValue(name);
+    setValue(initialValue);
     setError("");
     setIsEditing(true);
   }
@@ -30,11 +30,11 @@ export default function ProfileNameEditor({ name }: { name: string }) {
     const next = value.trim().replace(/\s+/g, " ");
 
     if (!next) {
-      setError("Enter your name.");
+      setError(`Enter your ${field}.`);
       return;
     }
 
-    if (next === name) {
+    if (next === initialValue) {
       setIsEditing(false);
       return;
     }
@@ -46,20 +46,20 @@ export default function ProfileNameEditor({ name }: { name: string }) {
       const response = await fetch("/api/account/profile", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name: next }),
+        body: JSON.stringify({ [field]: next }),
       });
 
       const data: { error?: string } = await response.json();
 
       if (!response.ok) {
-        setError(data.error ?? "Could not change your name.");
+        setError(data.error ?? `Could not change your ${field}.`);
         return;
       }
 
       setIsEditing(false);
       router.refresh();
     } catch {
-      setError("Could not change your name. Please try again.");
+      setError(`Could not change your ${field}. Please try again.`);
     } finally {
       setIsSaving(false);
     }
@@ -68,11 +68,11 @@ export default function ProfileNameEditor({ name }: { name: string }) {
   if (!isEditing) {
     return (
       <div className="mt-1 flex items-center gap-3">
-        <h1 className="min-w-0 break-words text-3xl font-semibold tracking-tight text-ink sm:text-4xl">
-          {name}
-        </h1>
+        {field === "username" ? <h1 className="min-w-0 break-words text-3xl font-semibold tracking-tight text-ink sm:text-4xl">
+          @{initialValue}
+        </h1> : <span>{initialValue}</span>}
         <button
-          aria-label="Edit name"
+          aria-label={`Edit ${field}`}
           className="flex size-9 shrink-0 items-center justify-center rounded-xl border border-white/10 text-base text-ink/85 transition-colors hover:border-accent/50 hover:text-accent"
           type="button"
           onClick={startEditing}
@@ -86,11 +86,11 @@ export default function ProfileNameEditor({ name }: { name: string }) {
   return (
     <form className="mt-2 flex flex-col gap-3" onSubmit={save}>
       <input
-        aria-label="Your name"
+        aria-label={`Your ${field}`}
         autoFocus
         className="tk-input !py-3 sm:min-w-80"
         disabled={isSaving}
-        maxLength={255}
+        maxLength={field === "username" ? 50 : 255}
         value={value}
         onChange={(event) => setValue(event.target.value)}
         onKeyDown={(event) => {
@@ -118,7 +118,7 @@ export default function ProfileNameEditor({ name }: { name: string }) {
           disabled={isSaving || !value.trim()}
           type="submit"
         >
-          {isSaving ? "Saving..." : "Save name"}
+          {isSaving ? "Saving..." : `Save ${field}`}
         </button>
       </div>
     </form>

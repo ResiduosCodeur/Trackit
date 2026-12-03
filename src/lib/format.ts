@@ -29,7 +29,3 @@ export function timeAgo(date: Date | string | null, now: Date = new Date()): str
   const years = Math.floor(days / 365);
   return `${years} ${years === 1 ? "year" : "years"} ago`;
 }
-
-export function firstName(name: string | null | undefined): string {
-  return (name ?? "").trim().split(/\s+/)[0] ?? "";
-}

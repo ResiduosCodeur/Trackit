@@ -1,3 +1,4 @@
+import { historicalUsername } from "@/lib/username";
 import type { RowDataPacket } from "mysql2";
 import { db } from "@/lib/db";
 
@@ -211,10 +212,10 @@ export async function getGroupBalances(groupId: number): Promise<{
     `
       SELECT
         e.paid_by,
-        payer.name   AS payer_name,
+        ${historicalUsername('payer')}   AS payer_name,
         payer.email  AS payer_email,
         es.user_id   AS owed_by,
-        debtor.name  AS debtor_name,
+        ${historicalUsername('debtor')}  AS debtor_name,
         debtor.email AS debtor_email,
         es.amount_owed
       FROM expenses e
@@ -233,10 +234,10 @@ export async function getGroupBalances(groupId: number): Promise<{
     `
       SELECT
         s.payer_id,
-        payer.name    AS payer_name,
+        ${historicalUsername('payer')}    AS payer_name,
         payer.email   AS payer_email,
         s.receiver_id,
-        receiver.name  AS receiver_name,
+        ${historicalUsername('receiver')}  AS receiver_name,
         receiver.email AS receiver_email,
         s.amount
       FROM settlements s

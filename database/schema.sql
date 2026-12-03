@@ -1,5 +1,6 @@
 CREATE TABLE IF NOT EXISTS users (
     id INT AUTO_INCREMENT PRIMARY KEY,
+    username VARCHAR(50) NOT NULL UNIQUE,
     name VARCHAR(255) NOT NULL,
     email VARCHAR(255) UNIQUE NOT NULL,
     password_hash VARCHAR(255),
@@ -30,6 +31,24 @@ CREATE TABLE IF NOT EXISTS group_members (
 
     FOREIGN KEY (user_id)
     REFERENCES users(id)
+);
+
+CREATE TABLE IF NOT EXISTS invitations (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    group_id INT NOT NULL,
+    inviter_id INT NOT NULL,
+    recipient_id INT NOT NULL,
+    status ENUM('pending', 'accepted', 'declined') NOT NULL DEFAULT 'pending',
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    responded_at TIMESTAMP NULL,
+    pending_slot TINYINT GENERATED ALWAYS AS (
+        CASE WHEN status = 'pending' THEN 1 END
+    ) STORED,
+    UNIQUE KEY one_pending_invitation (group_id, recipient_id, pending_slot),
+    INDEX recipient_inbox (recipient_id, status, id),
+    FOREIGN KEY (group_id) REFERENCES user_groups(id) ON DELETE CASCADE,
+    FOREIGN KEY (inviter_id) REFERENCES users(id) ON DELETE CASCADE,
+    FOREIGN KEY (recipient_id) REFERENCES users(id) ON DELETE CASCADE
 );
 
 CREATE TABLE IF NOT EXISTS expenses (

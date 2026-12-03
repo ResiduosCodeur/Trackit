@@ -1,9 +1,9 @@
 import { getServerSession } from "next-auth";
-import bcrypt from "bcryptjs";
 import type { ResultSetHeader, RowDataPacket } from "mysql2";
 
 import { authOptions } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { hashPassword, verifyPassword } from "@/lib/password";
 
 interface UserRow extends RowDataPacket {
   id: number;
@@ -69,7 +69,7 @@ export async function POST(request: Request) {
         );
       }
 
-      const matches = await bcrypt.compare(currentPassword, user.password_hash);
+      const matches = await verifyPassword(currentPassword, user.password_hash);
 
       if (!matches) {
         return Response.json(
@@ -86,7 +86,7 @@ export async function POST(request: Request) {
       }
     }
 
-    const newHash = await bcrypt.hash(newPassword, 12);
+    const newHash = await hashPassword(newPassword);
 
     await db.query<ResultSetHeader>(
       "UPDATE users SET password_hash = ? WHERE id = ?",

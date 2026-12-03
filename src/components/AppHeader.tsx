@@ -1,8 +1,10 @@
 import Image from "next/image";
 import Link from "next/link";
+import type { RowDataPacket } from "mysql2";
+import { db } from "@/lib/db";
 
 import { getCurrentUser } from "@/lib/currentUser";
-import { NotificationBell, UserMenu } from "./HeaderMenus";
+import { type Invitation, NotificationBell, UserMenu } from "./HeaderMenus";
 
 export function Logo({ className = "" }: { className?: string }) {
   return (
@@ -15,9 +17,17 @@ export function Logo({ className = "" }: { className?: string }) {
 
 export default async function AppHeader() {
   const user = await getCurrentUser();
-  const name = user?.name ?? "Account";
+  const name = user?.username ?? "Account";
   const email = user?.email ?? "";
   const image = user?.image ?? null;
+  const [invitations] = user ? await db.execute<(Invitation & RowDataPacket)[]>(
+    `SELECT i.id, g.name AS groupName, u.username AS inviter
+     FROM invitations i
+     JOIN user_groups g ON g.id = i.group_id
+     JOIN users u ON u.id = i.inviter_id
+     WHERE i.recipient_id = ? AND i.status = 'pending' ORDER BY i.id DESC`,
+    [user.id],
+  ) : [[]];
 
   return (
     <header className="flex items-center justify-between gap-3 py-5 sm:py-6">
@@ -26,7 +36,7 @@ export default async function AppHeader() {
       </Link>
 
       <div className="flex items-center gap-1.5 sm:gap-3">
-        <NotificationBell />
+        <NotificationBell invitations={invitations} />
         <UserMenu name={name} email={email} image={image} />
       </div>
     </header>

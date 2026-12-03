@@ -1,3 +1,4 @@
+import { historicalUsername } from "@/lib/username";
 import { getServerSession } from "next-auth";
 import { notFound, redirect } from "next/navigation";
 import type { RowDataPacket } from "mysql2";
@@ -6,13 +7,13 @@ import { authOptions } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { getGroupBalances } from "@/lib/balances";
 import { detectSplit } from "@/lib/splits";
-import PageShell, { BackLink } from "@/components/PageShell";
+import PageShell from "@/components/PageShell";
 import Link from "next/link";
 import { cookies } from "next/headers";
 
 import { ExpenseIcon, SettleIcon } from "@/components/CategoryIcon";
 import { SettingsIcon } from "@/components/icons";
-import { firstName, formatINR } from "@/lib/format";
+import { formatINR } from "@/lib/format";
 import AddExpenseModal from "./AddExpenseModal";
 import EditExpenseModal from "./EditExpenseModal";
 import BalancesSection from "./BalancesSection";
@@ -87,7 +88,7 @@ export default async function GroupPage({
         user_groups.id,
         user_groups.name,
         user_groups.created_at,
-        creator.name AS creator_name,
+        creator.username AS creator_name,
         creator.email AS creator_email
       FROM user_groups
       INNER JOIN users AS creator ON creator.id = user_groups.created_by
@@ -107,11 +108,11 @@ export default async function GroupPage({
 
   const [members] = await db.query<GroupMember[]>(
     `
-      SELECT users.id, users.name, users.email, users.image
+      SELECT users.id, users.username AS name, users.email, users.image
       FROM group_members
       INNER JOIN users ON users.id = group_members.user_id
       WHERE group_members.group_id = ?
-      ORDER BY users.name
+      ORDER BY users.username
     `,
     [groupId],
   );
@@ -124,7 +125,7 @@ export default async function GroupPage({
         expenses.amount,
         expenses.created_at,
         expenses.paid_by,
-        users.name AS payer_name
+        ${historicalUsername('users')} AS payer_name
       FROM expenses
       INNER JOIN users ON users.id = expenses.paid_by
       WHERE expenses.group_id = ?
@@ -164,9 +165,9 @@ export default async function GroupPage({
         s.amount,
         s.created_at,
         s.payer_id,
-        payer.name AS payer_name,
+        ${historicalUsername('payer')} AS payer_name,
         s.receiver_id,
-        receiver.name AS receiver_name
+        ${historicalUsername('receiver')} AS receiver_name
       FROM settlements s
       INNER JOIN users payer ON payer.id = s.payer_id
       INNER JOIN users receiver ON receiver.id = s.receiver_id
@@ -209,16 +210,11 @@ export default async function GroupPage({
 
   return (
     <PageShell>
-      <BackLink href="/groups">Back to all groups</BackLink>
 
       {/* Group header */}
       <header className="flex items-start justify-between gap-4">
         <div className="min-w-0">
-          <p className="tk-eyebrow">
-            <span className="h-px w-6 bg-accent" />
-            Group
-          </p>
-          <h1 className="mt-2 break-words text-4xl font-semibold tracking-tight text-ink sm:text-5xl">
+          <h1 className="break-words text-4xl font-semibold tracking-tight text-ink sm:text-5xl">
             {group.name}
           </h1>
           <p className="mt-2 text-sm text-muted">
@@ -259,7 +255,7 @@ export default async function GroupPage({
         </div>
 
         {feed.length > 0 ? (
-          <ul className="flex flex-col gap-2.5">
+          <ul className="flex flex-col">
             {feed.map((item) => {
               if (item.kind === "settlement") {
                 const { settlement } = item;
@@ -313,18 +309,7 @@ export default async function GroupPage({
                       </span>
                       <span className="mt-0.5 block truncate text-xs text-muted sm:text-sm">
                         Paid by{" "}
-                        {expense.paid_by === currentUser?.id ? (
-                          "you"
-                        ) : (
-                          <>
-                            <span className="sm:hidden">
-                              {firstName(expense.payer_name)}
-                            </span>
-                            <span className="hidden sm:inline">
-                              {expense.payer_name}
-                            </span>
-                          </>
-                        )}{" "}
+                        {expense.paid_by === currentUser?.id ? "you" : expense.payer_name}{" "}
                         · {formatShortDate(expense.created_at)}
                       </span>
                     </span>
@@ -337,7 +322,7 @@ export default async function GroupPage({
             })}
           </ul>
         ) : (
-          <div className="rounded-2xl border border-dashed border-white/15 bg-surface/40 p-8 text-center">
+          <div className="rounded-2xl border border-dashed border-white/15 bg-surface p-8 text-center">
             <p className="text-sm text-muted">
               No expenses yet. Add the first one above.
             </p>

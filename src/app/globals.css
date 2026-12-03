@@ -5,13 +5,13 @@
   --font-mono: var(--font-geist-mono), ui-monospace, "SF Mono", monospace;
 
   /* Surfaces */
-  --color-bg: #0a0d15;
-  --color-surface: #11141f;
-  --color-surface-2: #161a28;
+  --color-bg: #1b1c1f;
+  --color-surface: #202020;
+  --color-surface-2: #232323;
 
   /* Text */
   --color-ink: #eef0f8;
-  --color-muted: #8a91a8;
+  --color-muted: #b2b6c3;
 
   /* Brand */
   --color-accent: #9a8cfa; /* text, icons, highlights on dark */
@@ -29,11 +29,7 @@ html {
 }
 
 body {
-  background-color: #0a0d15;
-  /* background-image:
-    radial-gradient(900px 420px at 18% -8%, rgba(117, 102, 241, 0.13), transparent 70%),
-    radial-gradient(700px 380px at 100% 0%, rgba(117, 102, 241, 0.06), transparent 70%);
-  background-repeat: no-repeat; */
+  background-color: var(--color-bg);
   color: #eef0f8;
   font-family: var(--font-sans);
 }
@@ -50,7 +46,7 @@ body {
   }
 
   .tk-input {
-    @apply w-full rounded-xl border border-white/10 bg-bg px-3.5 py-2.5 text-ink outline-none transition-colors placeholder:text-muted/70 focus:border-accent focus:ring-2 focus:ring-accent/25 disabled:opacity-60;
+    @apply w-full rounded-xl border border-white/10 bg-surface-2 px-3.5 py-2.5 text-ink outline-none transition-colors placeholder:text-muted/70 focus:border-accent focus:ring-2 focus:ring-accent/25 disabled:opacity-60;
   }
 
   .tk-btn {

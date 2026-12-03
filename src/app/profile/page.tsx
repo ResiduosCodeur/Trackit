@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import type { RowDataPacket } from "mysql2";
 
 import Avatar from "@/components/Avatar";
-import PageShell, { BackLink } from "@/components/PageShell";
+import PageShell from "@/components/PageShell";
 import {
   CalendarIcon,
   LogOutIcon,
@@ -19,6 +19,7 @@ import PasswordSection from "./Passwordsection";
 import DeleteAccountButton from "./DeleteAccountButton";
 
 interface UserProfile extends RowDataPacket {
+  username: string;
   name: string;
   email: string;
   image: string | null;
@@ -35,7 +36,7 @@ export default async function ProfilePage() {
 
   const [users] = await db.query<UserProfile[]>(
     `
-      SELECT name, email, image, password_hash, created_at
+      SELECT username, name, email, image, password_hash, created_at
       FROM users
       WHERE email = ?
       LIMIT 1
@@ -57,14 +58,13 @@ export default async function ProfilePage() {
 
   return (
     <PageShell>
-      <BackLink href="/dashboard">Back to dashboard</BackLink>
 
       {/* Identity card */}
-      <section className="tk-card overflow-hidden bg-gradient-to-br from-accent-strong/12 via-surface to-surface">
+      <section className="tk-card overflow-hidden">
         <div className="flex flex-col gap-5 p-6 sm:flex-row sm:items-center sm:gap-7 sm:p-8">
           <span className="w-fit rounded-full bg-accent-strong/20 p-1.5 ring-1 ring-accent/40">
             <Avatar
-              name={user.name}
+              name={user.username}
               seed={user.email}
               image={user.image}
               size={96}
@@ -75,14 +75,14 @@ export default async function ProfilePage() {
             <p className="text-xs font-semibold uppercase tracking-[0.14em] text-accent">
               Your profile
             </p>
-            <ProfileNameEditor name={user.name} />
+            <ProfileNameEditor field="username" initialValue={user.username} />
             <p className="mt-1 break-all text-muted sm:text-lg">{user.email}</p>
           </div>
         </div>
 
         <dl className="grid gap-5 border-t border-white/8 px-6 py-5 sm:grid-cols-3 sm:px-8 sm:py-6">
           {[
-            { label: "Name", value: user.name, Icon: UserIcon },
+            { label: "Name", value: <ProfileNameEditor field="name" initialValue={user.name} />, Icon: UserIcon },
             { label: "Email", value: user.email, Icon: MailIcon },
             { label: "Member since", value: memberSince, Icon: CalendarIcon },
           ].map(({ label, value, Icon }) => (

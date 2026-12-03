@@ -3,12 +3,11 @@ import { getServerSession } from "next-auth";
 import { redirect } from "next/navigation";
 
 import { GroupIcon } from "@/components/CategoryIcon";
-import PageShell, { BackLink } from "@/components/PageShell";
+import PageShell from "@/components/PageShell";
 import { ArrowRightIcon } from "@/components/icons";
 import { authOptions } from "@/lib/auth";
 import { getGroupSummaries } from "@/lib/groupSummaries";
 import CreateGroupButton from "../dashboard/CreateGroupButton";
-import FocusCreateButton from "./FocusCreateButton";
 
 export default async function GroupsPage() {
   const session = await getServerSession(authOptions);
@@ -21,22 +20,10 @@ export default async function GroupsPage() {
 
   return (
     <PageShell>
-      <BackLink href="/dashboard">Back to dashboard</BackLink>
 
-      <header className="flex items-end justify-between gap-4">
-        <div>
-          <p className="tk-eyebrow">
-            <span className="h-px w-6 bg-accent" />
-            All groups
-          </p>
-          <h1 className="mt-2 text-4xl font-semibold tracking-tight text-ink sm:text-5xl">
-            Your groups
-          </h1>
-        </div>
-        <div className="hidden sm:block">
-          <FocusCreateButton />
-        </div>
-      </header>
+      <h1 className="text-4xl font-semibold tracking-tight text-ink sm:text-5xl">
+        Your groups
+      </h1>
 
       <section className="tk-card p-6">
         <h2 className="mb-4 text-lg font-semibold text-ink">Create a new group</h2>
@@ -66,7 +53,7 @@ export default async function GroupsPage() {
           ))}
         </ul>
       ) : (
-        <div className="rounded-2xl border border-dashed border-white/15 bg-surface/40 p-8 text-center">
+        <div className="rounded-2xl border border-dashed border-white/15 bg-surface p-8 text-center">
           <p className="text-sm text-muted">No groups yet. Create one above to get started.</p>
         </div>
       )}

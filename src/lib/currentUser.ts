@@ -5,7 +5,8 @@ import { authOptions } from "./auth";
 import { db } from "./db";
 
 interface UserRow extends RowDataPacket {
-  name: string;
+  id: number;
+  username: string;
   email: string;
   image: string | null;
 }
@@ -21,7 +22,7 @@ export async function getCurrentUser() {
   if (!session?.user?.email) return null;
 
   const [users] = await db.query<UserRow[]>(
-    "SELECT name, email, image FROM users WHERE email = ? LIMIT 1",
+    "SELECT id, username, name, email, image FROM users WHERE email = ? LIMIT 1",
     [session.user.email],
   );
 

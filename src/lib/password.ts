@@ -1,3 +1,4 @@
+import bcrypt from "bcryptjs";
 import { randomBytes, scrypt as scryptCallback, timingSafeEqual } from "crypto";
 import { promisify } from "util";
 
@@ -12,12 +13,15 @@ export async function hashPassword(password: string) {
 }
 
 export async function verifyPassword(password: string, storedHash: string) {
-  const [salt, hash] = storedHash.split(":");
+  if (/^\$2[aby]\$/.test(storedHash)) {
+    return bcrypt.compare(password, storedHash);
+  }
 
-  if (!salt || !hash) {
+  if (!/^[a-f0-9]{32}:[a-f0-9]{128}$/i.test(storedHash)) {
     return false;
   }
 
+  const [salt, hash] = storedHash.split(":");
   const hashBuffer = Buffer.from(hash, "hex");
   const derivedKey = (await scrypt(password, salt, hashBuffer.length)) as Buffer;
 

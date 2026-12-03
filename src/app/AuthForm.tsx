@@ -8,11 +8,14 @@ import { EyeIcon, EyeOffIcon, LockIcon, MailIcon, UserIcon } from "@/components/
 
 type Mode = "sign-in" | "sign-up";
 
-export default function AuthForm() {
+export default function AuthForm({ returnTo = "/dashboard" }: { returnTo?: string }) {
   const router = useRouter();
   const [mode, setMode] = useState<Mode>("sign-in");
   const [name, setName] = useState("");
+  const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");
+  const [identifier, setIdentifier] = useState("");
+  const isSignIn = mode === "sign-in";
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -28,7 +31,7 @@ export default function AuthForm() {
         const response = await fetch("/api/auth/signup", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ name, email, password }),
+          body: JSON.stringify({ name, username, email, password }),
         });
         const data: { error?: string } = await response.json();
 
@@ -40,18 +43,19 @@ export default function AuthForm() {
       }
 
       const result = await signIn("credentials", {
-        email,
+        email: isSignIn ? identifier : email,
         password,
         redirect: false,
+        callbackUrl: returnTo,
       });
 
       if (result?.error) {
-        setError("Incorrect email or password.");
+        setError("Incorrect email, username, or password.");
         setIsSubmitting(false);
         return;
       }
 
-      router.push("/dashboard");
+      router.push(returnTo);
       router.refresh();
     } catch {
       setError("Something went wrong. Please try again.");
@@ -61,7 +65,7 @@ export default function AuthForm() {
 
   return (
     <section className="tk-card relative w-full max-w-[420px] justify-self-center p-8 shadow-2xl shadow-black/40">
-      <div className="mb-7 flex rounded-xl bg-bg p-1">
+      <div className="mb-7 flex rounded-xl bg-surface-2 p-1">
         {(["sign-in", "sign-up"] as Mode[]).map((option) => (
           <button
             key={option}
@@ -110,19 +114,30 @@ export default function AuthForm() {
           </label>
         ) : null}
 
+        {mode === "sign-up" && (
+          <label className="flex flex-col gap-1.5">
+            <span className="text-sm font-medium text-ink/85">Username</span>
+            <input className="tk-input" autoComplete="username" required maxLength={50}
+              disabled={isSubmitting} value={username}
+              onChange={(event) => setUsername(event.target.value)} />
+          </label>
+        )}
+
         <label className="flex flex-col gap-1.5">
-          <span className="text-sm font-medium text-ink/85">Email</span>
+          <span className="text-sm font-medium text-ink/85">{isSignIn ? "Email or username" : "Email"}</span>
           <span className="relative block">
             <MailIcon className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-xl text-muted" />
             <input
               className="tk-input !pl-11"
-              type="email"
-              autoComplete="email"
-              placeholder="you@example.com"
+              type={isSignIn ? "text" : "email"}
+              autoComplete={isSignIn ? "username" : "email"}
+              autoCapitalize="none"
+              spellCheck={false}
+              placeholder={isSignIn ? "Email address or @username" : "you@example.com"}
               required
               disabled={isSubmitting}
-              value={email}
-              onChange={(event) => setEmail(event.target.value)}
+              value={isSignIn ? identifier : email}
+              onChange={(event) => (isSignIn ? setIdentifier : setEmail)(event.target.value)}
             />
           </span>
         </label>
@@ -182,8 +197,8 @@ export default function AuthForm() {
       <button
         type="button"
         disabled={isSubmitting}
-        onClick={() => signIn("google", { callbackUrl: "/dashboard" })}
-        className="flex w-full items-center justify-center gap-2.5 rounded-xl border border-white/12 bg-bg py-2.5 text-sm font-medium text-ink transition-colors hover:bg-white/6 disabled:opacity-60"
+        onClick={() => signIn("google", { callbackUrl: returnTo })}
+        className="flex w-full items-center justify-center gap-2.5 rounded-xl border border-white/12 bg-surface-2 py-2.5 text-sm font-medium text-ink transition-colors hover:bg-white/6 disabled:opacity-60"
       >
         <svg width="18" height="18" viewBox="0 0 18 18">
           <path

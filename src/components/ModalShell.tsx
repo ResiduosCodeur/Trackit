@@ -43,7 +43,7 @@ export default function ModalShell({
       <section
         aria-labelledby={titleId}
         aria-modal="true"
-        className={`max-h-[92vh] w-full overflow-y-auto rounded-t-3xl border border-white/10 bg-[#0e111b] p-5 text-ink shadow-2xl shadow-black/60 sm:rounded-2xl sm:p-7 ${
+        className={`max-h-[92vh] w-full overflow-y-auto rounded-t-3xl border border-white/10 bg-surface p-5 text-ink shadow-2xl shadow-black/60 sm:rounded-2xl sm:p-7 ${
           size === "sm" ? "sm:max-w-md" : "sm:max-w-xl"
         }`}
         role="dialog"

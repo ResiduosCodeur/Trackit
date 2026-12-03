@@ -98,8 +98,8 @@ export default function SettingsMembers({
             onClick={() => setIsAdding(true)}
           >
             <PlusIcon className="text-base" />
-            <span className="sm:hidden">Add</span>
-            <span className="hidden sm:inline">Add member</span>
+            <span className="sm:hidden">Invite</span>
+            <span className="hidden sm:inline">Invite member</span>
           </button>
         ) : null}
       </div>
@@ -123,7 +123,7 @@ export default function SettingsMembers({
 
           return (
             <li
-              className="relative flex items-center gap-3 rounded-xl border border-white/6 bg-white/[0.025] px-3 py-3 sm:gap-4 sm:px-4"
+              className="relative flex items-center gap-3 rounded-xl border border-white/6 bg-surface-2 px-3 py-3 sm:gap-4 sm:px-4"
               key={member.id}
             >
               <Avatar name={member.name} seed={member.email} image={member.image} size={46} />

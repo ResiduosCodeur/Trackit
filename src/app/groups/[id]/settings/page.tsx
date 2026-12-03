@@ -3,7 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import type { RowDataPacket } from "mysql2";
 
 import { GroupIcon } from "@/components/CategoryIcon";
-import PageShell, { BackLink } from "@/components/PageShell";
+import PageShell from "@/components/PageShell";
 import { authOptions } from "@/lib/auth";
 import { db } from "@/lib/db";
 import DeleteGroupButton from "./DeleteGroupButton";
@@ -11,6 +11,8 @@ import GroupNameCard from "./GroupNameCard";
 import GroupPermissions from "./GroupPermissions";
 import LeaveGroupButton from "./LeaveGroupButton";
 import SettingsMembers from "./SettingsMembers";
+import ShareGroupLink from "./ShareGroupLink";
+import { groupInviteToken } from "@/lib/groupInviteLink";
 
 interface Group extends RowDataPacket {
   id: number;
@@ -67,11 +69,11 @@ export default async function GroupSettingsPage({
 
   const [members] = await db.query<GroupMember[]>(
     `
-      SELECT users.id, users.name, users.email, users.image
+      SELECT users.id, users.username AS name, users.email, users.image
       FROM group_members
       INNER JOIN users ON users.id = group_members.user_id
       WHERE group_members.group_id = ?
-      ORDER BY (users.id = ?) DESC, users.name
+      ORDER BY (users.id = ?) DESC, users.username
     `,
     [groupId, group.created_by],
   );
@@ -88,7 +90,6 @@ export default async function GroupSettingsPage({
 
   return (
     <PageShell>
-      <BackLink href={`/groups/${group.id}`}>Back to group</BackLink>
 
       <header className="flex items-center gap-4 sm:gap-5">
         <GroupIcon size={72} />
@@ -100,7 +101,10 @@ export default async function GroupSettingsPage({
         </div>
       </header>
 
-      <GroupNameCard groupId={group.id} name={group.name} canEdit={isCreator || allowRename} />
+      <div className="tk-card divide-y divide-white/8">
+        <GroupNameCard groupId={group.id} name={group.name} canEdit={isCreator || allowRename} />
+        {(isCreator || allowAdd) && <ShareGroupLink path={`/join/${groupInviteToken(group.id)}`} />}
+      </div>
 
       {isCreator ? (
         <GroupPermissions

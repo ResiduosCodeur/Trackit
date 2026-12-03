@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { AuthOptions } from "next-auth";
 import type { RowDataPacket } from "mysql2";
 import CredentialsProvider from "next-auth/providers/credentials";
@@ -7,7 +8,7 @@ import { verifyPassword } from "./password";
 
 interface UserAccount extends RowDataPacket {
   id: number;
-  name: string;
+  username: string;
   email: string;
   image: string | null;
   password_hash: string | null;
@@ -16,22 +17,24 @@ interface UserAccount extends RowDataPacket {
 export const authOptions: AuthOptions = {
   providers: [
     CredentialsProvider({
-      name: "Email and password",
+      name: "Email or username and password",
       credentials: {
-        email: { label: "Email", type: "email" },
+        email: { label: "Email or username", type: "text" },
         password: { label: "Password", type: "password" },
       },
       async authorize(credentials) {
-        const email = credentials?.email?.trim().toLowerCase();
+        const identifier = credentials?.email?.trim().replace(/^@/, "");
         const password = credentials?.password;
 
-        if (!email || !password) {
+        if (!identifier || !password) {
           return null;
         }
 
+        const isEmail = identifier.includes("@");
         const [users] = await db.query<UserAccount[]>(
-          "SELECT id, name, email, image, password_hash FROM users WHERE email = ? LIMIT 1",
-          [email],
+          `SELECT id, username, email, image, password_hash FROM users
+           WHERE ${isEmail ? "email" : "username"} = ? LIMIT 1`,
+          [isEmail ? identifier.toLowerCase() : identifier],
         );
         const user = users[0];
 
@@ -47,7 +50,7 @@ export const authOptions: AuthOptions = {
 
         return {
           id: user.id.toString(),
-          name: user.name,
+          name: user.username,
           email: user.email,
           image: user.image,
         };
@@ -71,19 +74,23 @@ export const authOptions: AuthOptions = {
       );
 
       if (rows.length === 0) {
-        console.log("Creating user:", user.email);
+        const base = user.name?.toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 30) || "user";
+        const username = `${base}_${randomUUID().slice(0, 8)}`;
 
         await db.query(
-          `
-                    INSERT INTO users (name, email, image) VALUES (?, ?, ?)
-                    `,
-          [user.name, user.email, user.image],
+          "INSERT INTO users (name, username, email, image) VALUES (?, ?, ?, ?)",
+          [user.name ?? username, username, user.email, user.image ?? null],
         );
       }
 
       return true;
     },
-    async redirect({ baseUrl }) {
+    async redirect({ url, baseUrl }) {
+      const destination = new URL(url, baseUrl);
+      if (destination.origin === new URL(baseUrl).origin &&
+          /^\/join\/[1-9]\d{0,9}\.[A-Za-z0-9_-]{43}$/.test(destination.pathname)) {
+        return destination.origin + destination.pathname;
+      }
       return `${baseUrl}/dashboard`;
     },
   },

@@ -4,7 +4,7 @@ import { useState } from "react";
 
 import { SwapIcon } from "@/components/icons";
 import type { Debt } from "@/lib/balances";
-import { firstName, formatINR } from "@/lib/format";
+import { formatINR } from "@/lib/format";
 import SettleUpModal from "./SettleUpModal";
 
 export default function BalancesSection({
@@ -66,16 +66,15 @@ export default function BalancesSection({
       ) : null}
 
       {rows.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-white/15 bg-surface/40 p-6 text-center">
+        <div className="rounded-2xl border border-dashed border-white/15 bg-surface p-6 text-center">
           <p className="text-sm text-muted">Everyone&apos;s settled up. Nice and tidy.</p>
         </div>
       ) : (
-        <ul className="flex flex-col gap-2.5">
+        <ul className="flex flex-col">
           {rows.map((debt) => {
             const iOwe = debt.from.userId === currentUserId;
             const owedToMe = debt.to.userId === currentUserId;
 
-            const bar = owedToMe ? "bg-pos" : iOwe ? "bg-accent-strong" : "bg-white/20";
             const amountTone = owedToMe ? "text-pos" : iOwe ? "text-neg" : "text-ink/70";
 
             return (
@@ -83,29 +82,13 @@ export default function BalancesSection({
                 key={`${simplified ? "s" : "p"}-${debt.from.userId}-${debt.to.userId}`}
                 className="tk-card relative flex items-center justify-between gap-3 overflow-hidden py-3 pl-5 pr-3 sm:py-3.5 sm:pr-4"
               >
-                <span className={`absolute inset-y-0 left-0 w-[3px] ${bar}`} />
-
                 <p className="min-w-0 flex-1 break-words text-sm text-muted sm:text-[0.95rem]">
                   <span className="font-semibold text-ink">
-                    {iOwe ? (
-                      "You"
-                    ) : (
-                      <>
-                        <span className="sm:hidden">{firstName(debt.from.name)}</span>
-                        <span className="hidden sm:inline">{debt.from.name}</span>
-                      </>
-                    )}
+                    {iOwe ? "You" : debt.from.name}
                   </span>{" "}
                   {iOwe ? "owe" : "owes"}{" "}
                   <span className="font-semibold text-ink">
-                    {owedToMe ? (
-                      "you"
-                    ) : (
-                      <>
-                        <span className="sm:hidden">{firstName(debt.to.name)}</span>
-                        <span className="hidden sm:inline">{debt.to.name}</span>
-                      </>
-                    )}
+                    {owedToMe ? "you" : debt.to.name}
                   </span>
                 </p>
 

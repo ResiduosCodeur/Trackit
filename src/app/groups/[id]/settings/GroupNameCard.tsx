@@ -74,7 +74,7 @@ export default function GroupNameCard({
   }
 
   return (
-    <section className="tk-card p-5 sm:p-6">
+    <section className="p-5 sm:p-6">
       <p className="text-sm font-medium text-ink/85">Group name</p>
 
       {isEditing ? (

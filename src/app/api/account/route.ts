@@ -124,6 +124,7 @@ export async function DELETE() {
         `
           UPDATE users
           SET name = 'Deleted user',
+              username = CONCAT('Deleted user #', id),
               email = CONCAT('deleted-', id, '@deleted.invalid'),
               password_hash = NULL,
               image = NULL

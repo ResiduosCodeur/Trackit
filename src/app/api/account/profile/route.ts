@@ -1,13 +1,14 @@
 import { getServerSession } from "next-auth";
 
+import { isDuplicateEntry, validUsername, usernameHint } from "@/lib/username";
 import { authOptions } from "@/lib/auth";
 import { db } from "@/lib/db";
 
 /**
  * PATCH /api/account/profile
- * Body: { name: string }
+ * Body: { name: string } or { username: string }
  *
- * Changes the signed-in user's display name.
+ * Updates the selected profile field.
  */
 export async function PATCH(request: Request) {
   try {
@@ -18,6 +19,13 @@ export async function PATCH(request: Request) {
     }
 
     const body: unknown = await request.json();
+    if (body && typeof body === "object" && "username" in body) {
+      const username = typeof body.username === "string" ? body.username.trim() : "";
+      if (!validUsername(username)) return Response.json({ error: usernameHint }, { status: 400 });
+      await db.query("UPDATE users SET username = ? WHERE email = ?", [username, session.user.email]);
+      return Response.json({ success: true, username });
+    }
+
     const name =
       typeof body === "object" &&
       body !== null &&
@@ -41,6 +49,7 @@ export async function PATCH(request: Request) {
 
     return Response.json({ success: true, name });
   } catch (error) {
+    if (isDuplicateEntry(error)) return Response.json({ error: "That username is already taken." }, { status: 409 });
     console.error(error);
     return Response.json({ error: "Internal server error" }, { status: 500 });
   }
