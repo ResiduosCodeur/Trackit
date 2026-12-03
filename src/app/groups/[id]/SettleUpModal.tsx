@@ -3,7 +3,7 @@
 import { FormEvent, useState } from "react";
 import { useRouter } from "next/navigation";
 
-import { ExpenseIcon } from "@/components/CategoryIcon";
+import { SettleIcon } from "@/components/CategoryIcon";
 import ModalShell from "@/components/ModalShell";
 
 interface Props {
@@ -91,7 +91,7 @@ export default function SettleUpModal({
         <ModalShell
           title="Settle up"
           size="sm"
-          icon={<ExpenseIcon size={48} />}
+          icon={<SettleIcon size={48} />}
           busy={isSaving}
           onClose={closeModal}
         >

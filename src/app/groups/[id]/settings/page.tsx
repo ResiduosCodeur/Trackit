@@ -13,11 +13,15 @@ import LeaveGroupButton from "./LeaveGroupButton";
 import SettingsMembers from "./SettingsMembers";
 import ShareGroupLink from "./ShareGroupLink";
 import { groupInviteToken } from "@/lib/groupInviteLink";
+import { PAGE_SIZE, readPage, type PageSearch } from "@/lib/pagination";
 
 interface Group extends RowDataPacket {
   id: number;
   name: string;
   created_by: number;
+  viewerId: number;
+  memberCount: number;
+  successorName: string | null;
   allow_member_rename: number;
   allow_member_add: number;
 }
@@ -31,8 +35,10 @@ interface GroupMember extends RowDataPacket {
 
 export default async function GroupSettingsPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: PageSearch;
 }) {
   const session = await getServerSession(authOptions);
 
@@ -51,7 +57,11 @@ export default async function GroupSettingsPage({
   const [groups] = await db.query<Group[]>(
     `
       SELECT user_groups.id, user_groups.name, user_groups.created_by,
-        user_groups.allow_member_rename, user_groups.allow_member_add
+        user_groups.allow_member_rename, user_groups.allow_member_add, viewer.id AS viewerId,
+        (SELECT COUNT(*) FROM group_members m WHERE m.group_id = user_groups.id) AS memberCount,
+        (SELECT u.username FROM group_members m JOIN users u ON u.id = m.user_id
+         WHERE m.group_id = user_groups.id AND m.user_id <> user_groups.created_by
+         ORDER BY m.user_id LIMIT 1) AS successorName
       FROM user_groups
       INNER JOIN group_members ON group_members.group_id = user_groups.id
       INNER JOIN users AS viewer ON viewer.id = group_members.user_id
@@ -67,26 +77,22 @@ export default async function GroupSettingsPage({
     notFound();
   }
 
+  const page = await readPage(searchParams);
+  if (page > Math.ceil(group.memberCount / PAGE_SIZE)) redirect(`/groups/${groupId}/settings#members`);
   const [members] = await db.query<GroupMember[]>(
     `
       SELECT users.id, users.username AS name, users.email, users.image
       FROM group_members
       INNER JOIN users ON users.id = group_members.user_id
       WHERE group_members.group_id = ?
-      ORDER BY (users.id = ?) DESC, users.username
+      ORDER BY (users.id = ?) DESC, users.username, users.id LIMIT ? OFFSET ?
     `,
-    [groupId, group.created_by],
+    [groupId, group.created_by, PAGE_SIZE, (page - 1) * PAGE_SIZE],
   );
 
-  const me = members.find((m) => m.email === session.user!.email);
-  const isCreator = me?.id === group.created_by;
+  const isCreator = group.viewerId === group.created_by;
   const allowRename = Boolean(group.allow_member_rename);
   const allowAdd = Boolean(group.allow_member_add);
-
-  // Who becomes leader if the current leader leaves (oldest account first)
-  const successor = members
-    .filter((m) => m.id !== group.created_by)
-    .sort((a, b) => a.id - b.id)[0];
 
   return (
     <PageShell>
@@ -115,6 +121,9 @@ export default async function GroupSettingsPage({
       ) : null}
 
       <SettingsMembers
+        key={page}
+        page={page}
+        memberCount={group.memberCount}
         groupId={group.id}
         members={members.map((m) => ({
           id: m.id,
@@ -123,20 +132,19 @@ export default async function GroupSettingsPage({
           image: m.image,
         }))}
         creatorId={group.created_by}
-        currentUserId={me?.id ?? null}
+        currentUserId={group.viewerId}
         canAdd={isCreator || allowAdd}
       />
 
-      {me ? (
-        <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid gap-3 sm:grid-cols-2">
           <LeaveGroupButton
             groupId={group.id}
             groupName={group.name}
-            userId={me.id}
+            userId={group.viewerId}
             note={
               isCreator
-                ? successor
-                  ? `You're the group leader. ${successor.name} will become the new leader when you leave.`
+                ? group.successorName
+                  ? `You're the group leader. ${group.successorName} will become the new leader when you leave.`
                   : "You're the only member, so leaving will delete the group and its expenses."
                 : undefined
             }
@@ -146,8 +154,7 @@ export default async function GroupSettingsPage({
             groupName={group.name}
             disabled={!isCreator}
           />
-        </div>
-      ) : null}
+      </div>
     </PageShell>
   );
 }

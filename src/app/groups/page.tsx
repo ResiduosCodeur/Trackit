@@ -1,4 +1,6 @@
 import Link from "next/link";
+import Pagination from "@/components/Pagination";
+import { readPage, type PageSearch } from "@/lib/pagination";
 import { getServerSession } from "next-auth";
 import { redirect } from "next/navigation";
 
@@ -6,17 +8,19 @@ import { GroupIcon } from "@/components/CategoryIcon";
 import PageShell from "@/components/PageShell";
 import { ArrowRightIcon } from "@/components/icons";
 import { authOptions } from "@/lib/auth";
-import { getGroupSummaries } from "@/lib/groupSummaries";
+import { getGroupList } from "@/lib/groupSummaries";
 import CreateGroupButton from "../dashboard/CreateGroupButton";
 
-export default async function GroupsPage() {
+export default async function GroupsPage({ searchParams }: { searchParams: PageSearch }) {
   const session = await getServerSession(authOptions);
 
   if (!session?.user?.email) {
     redirect("/");
   }
 
-  const groups = await getGroupSummaries(session.user.email);
+  const page = await readPage(searchParams);
+  const { groups, hasNext } = await getGroupList(session.user.email, page);
+  if (page > 1 && !groups.length) redirect("/groups");
 
   return (
     <PageShell>
@@ -31,7 +35,7 @@ export default async function GroupsPage() {
       </section>
 
       {groups.length > 0 ? (
-        <ul className="flex flex-col gap-3">
+        <ul id="groups" className="flex flex-col gap-3">
           {groups.map((group) => (
             <li key={group.id}>
               <Link
@@ -57,6 +61,7 @@ export default async function GroupsPage() {
           <p className="text-sm text-muted">No groups yet. Create one above to get started.</p>
         </div>
       )}
+      <Pagination page={page} hasNext={hasNext} section="groups" />
     </PageShell>
   );
 }

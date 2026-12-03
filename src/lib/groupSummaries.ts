@@ -2,6 +2,7 @@ import type { RowDataPacket } from "mysql2";
 
 import { getGroupBalances } from "@/lib/balances";
 import { db } from "@/lib/db";
+import { PAGE_SIZE } from "./pagination";
 
 export interface GroupSummary {
   id: number;
@@ -19,6 +20,26 @@ interface SummaryRow extends RowDataPacket {
   user_id: number;
   member_count: number;
   total_spent: string | number;
+}
+
+interface GroupListRow extends RowDataPacket {
+  id: number;
+  name: string;
+  memberCount: number;
+}
+
+export async function getGroupList(email: string, page: number) {
+  const [groups] = await db.query<GroupListRow[]>(
+    `SELECT g.id, g.name,
+            (SELECT COUNT(*) FROM group_members members WHERE members.group_id = g.id) AS memberCount
+     FROM users viewer
+     JOIN group_members membership ON membership.user_id = viewer.id
+     JOIN user_groups g ON g.id = membership.group_id
+     WHERE viewer.email = ?
+     ORDER BY g.created_at DESC, g.id DESC LIMIT ? OFFSET ?`,
+    [email, PAGE_SIZE + 1, (page - 1) * PAGE_SIZE],
+  );
+  return { groups: groups.slice(0, PAGE_SIZE), hasNext: groups.length > PAGE_SIZE };
 }
 
 /** Every group the user belongs to, newest first, with the figures the cards show. */

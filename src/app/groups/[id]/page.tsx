@@ -7,6 +7,8 @@ import { authOptions } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { getGroupBalances } from "@/lib/balances";
 import { detectSplit } from "@/lib/splits";
+import Pagination from "@/components/Pagination";
+import { PAGE_SIZE, readPage, type PageSearch } from "@/lib/pagination";
 import PageShell from "@/components/PageShell";
 import Link from "next/link";
 import { cookies } from "next/headers";
@@ -34,15 +36,17 @@ interface GroupMember extends RowDataPacket {
 }
 
 interface Expense extends RowDataPacket {
+  kind: "expense";
   id: number;
   description: string | null;
   amount: string;
   created_at: Date;
   payer_name: string;
-  paid_by: number;
+  payer_id: number;
 }
 
 interface SettlementRow extends RowDataPacket {
+  kind: "settlement";
   id: number;
   amount: string;
   created_at: Date;
@@ -66,7 +70,9 @@ interface SplitRow extends RowDataPacket {
 
 export default async function GroupPage({
   params,
+  searchParams,
 }: {
+  searchParams: PageSearch;
   params: Promise<{ id: string }>;
 }) {
   const session = await getServerSession(authOptions);
@@ -117,34 +123,34 @@ export default async function GroupPage({
     [groupId],
   );
 
-  const [expenses] = await db.query<Expense[]>(
-    `
-      SELECT
-        expenses.id,
-        expenses.description,
-        expenses.amount,
-        expenses.created_at,
-        expenses.paid_by,
-        ${historicalUsername('users')} AS payer_name
-      FROM expenses
-      INNER JOIN users ON users.id = expenses.paid_by
-      WHERE expenses.group_id = ?
-      ORDER BY expenses.created_at DESC
-    `,
-    [groupId],
+  const page = await readPage(searchParams);
+  const [logRows] = await db.query<(Expense | SettlementRow)[]>(
+    `SELECT 'expense' AS kind, e.id, e.description, e.amount, e.created_at,
+            e.paid_by AS payer_id, ${historicalUsername("payer")} AS payer_name,
+            NULL AS receiver_id, NULL AS receiver_name
+     FROM expenses e JOIN users payer ON payer.id = e.paid_by
+     WHERE e.group_id = ?
+     UNION ALL
+     SELECT 'settlement', s.id, NULL, s.amount, s.created_at,
+            s.payer_id, ${historicalUsername("payer")}, s.receiver_id, ${historicalUsername("receiver")}
+     FROM settlements s
+     JOIN users payer ON payer.id = s.payer_id
+     JOIN users receiver ON receiver.id = s.receiver_id
+     WHERE s.group_id = ? OR (
+       s.group_id IS NULL
+       AND s.payer_id IN (SELECT user_id FROM group_members WHERE group_id = ?)
+       AND s.receiver_id IN (SELECT user_id FROM group_members WHERE group_id = ?)
+     )
+     ORDER BY created_at DESC, kind, id DESC LIMIT ? OFFSET ?`,
+    [groupId, groupId, groupId, groupId, PAGE_SIZE + 1, (page - 1) * PAGE_SIZE],
   );
-
-  // Stored splits for every expense, so the edit modal can show how each one
-  // was originally split.
-  const [splitRows] = await db.query<SplitRow[]>(
-    `
-      SELECT es.expense_id, es.user_id, es.amount_owed
-      FROM expense_splits es
-      INNER JOIN expenses e ON e.id = es.expense_id
-      WHERE e.group_id = ?
-    `,
-    [groupId],
-  );
+  if (page > 1 && !logRows.length) redirect(`/groups/${groupId}#logs`);
+  const feed = logRows.slice(0, PAGE_SIZE);
+  const expenseIds = feed.filter((row) => row.kind === "expense").map((row) => row.id);
+  const [splitRows] = expenseIds.length ? await db.query<SplitRow[]>(
+    "SELECT expense_id, user_id, amount_owed FROM expense_splits WHERE expense_id IN (?)",
+    [expenseIds],
+  ) : [[]];
 
   const splitsByExpense = new Map<
     number,
@@ -156,51 +162,10 @@ export default async function GroupPage({
     splitsByExpense.set(row.expense_id, list);
   }
 
-  // Settled-up payments recorded in this group (older rows without a group_id
-  // are matched by membership, same as the balances)
-  const [settlements] = await db.query<SettlementRow[]>(
-    `
-      SELECT
-        s.id,
-        s.amount,
-        s.created_at,
-        s.payer_id,
-        ${historicalUsername('payer')} AS payer_name,
-        s.receiver_id,
-        ${historicalUsername('receiver')} AS receiver_name
-      FROM settlements s
-      INNER JOIN users payer ON payer.id = s.payer_id
-      INNER JOIN users receiver ON receiver.id = s.receiver_id
-      WHERE s.group_id = ?
-         OR (
-           s.group_id IS NULL
-           AND s.payer_id IN (SELECT user_id FROM group_members WHERE group_id = ?)
-           AND s.receiver_id IN (SELECT user_id FROM group_members WHERE group_id = ?)
-         )
-    `,
-    [groupId, groupId, groupId],
-  );
-
   const { debts, simplifiedDebts } = await getGroupBalances(groupId);
   const currentUser = members.find((m) => m.email === session.user!.email);
   const simplifiedPref =
     (await cookies()).get(`simplify_${groupId}`)?.value === "1";
-
-  // Expenses and settlements in one list, newest first
-  const feed = [
-    ...expenses.map((expense) => ({
-      kind: "expense" as const,
-      at: new Date(expense.created_at).getTime(),
-      key: `e-${expense.id}`,
-      expense,
-    })),
-    ...settlements.map((settlement) => ({
-      kind: "settlement" as const,
-      at: new Date(settlement.created_at).getTime(),
-      key: `s-${settlement.id}`,
-      settlement,
-    })),
-  ].sort((a, b) => b.at - a.at);
 
   const memberList = members.map((m) => ({
     id: m.id,
@@ -246,7 +211,7 @@ export default async function GroupPage({
       />
 
       {/* Expenses */}
-      <section className="flex flex-col gap-4">
+      <section id="logs" className="flex flex-col gap-4">
         <div className="flex items-center justify-between gap-4">
           <h2 className="text-2xl font-semibold tracking-tight text-ink">
             Logs
@@ -258,12 +223,12 @@ export default async function GroupPage({
           <ul className="flex flex-col">
             {feed.map((item) => {
               if (item.kind === "settlement") {
-                const { settlement } = item;
+                const settlement = item;
                 const youPaid = settlement.payer_id === currentUser?.id;
                 const youReceived = settlement.receiver_id === currentUser?.id;
 
                 return (
-                  <li key={item.key}>
+                  <li key={`${item.kind}-${item.id}`}>
                     <div className="tk-card flex w-full items-center gap-3 p-3.5 sm:gap-4 sm:p-4">
                       <SettleIcon />
                       <span className="min-w-0 flex-1">
@@ -283,17 +248,17 @@ export default async function GroupPage({
                 );
               }
 
-              const { expense } = item;
+              const expense = item;
 
               return (
-                <li key={item.key}>
+                <li key={`${item.kind}-${item.id}`}>
                   <EditExpenseModal
                     groupId={groupId}
                     expense={{
                       id: expense.id,
                       description: expense.description ?? "",
                       amount: expense.amount,
-                      paidByUserId: expense.paid_by,
+                      paidByUserId: expense.payer_id,
                       split: detectSplit(
                         members.map((m) => m.id),
                         splitsByExpense.get(expense.id) ?? [],
@@ -309,7 +274,7 @@ export default async function GroupPage({
                       </span>
                       <span className="mt-0.5 block truncate text-xs text-muted sm:text-sm">
                         Paid by{" "}
-                        {expense.paid_by === currentUser?.id ? "you" : expense.payer_name}{" "}
+                        {expense.payer_id === currentUser?.id ? "you" : expense.payer_name}{" "}
                         · {formatShortDate(expense.created_at)}
                       </span>
                     </span>
@@ -328,6 +293,7 @@ export default async function GroupPage({
             </p>
           </div>
         )}
+        <Pagination page={page} hasNext={logRows.length > PAGE_SIZE} section="logs" />
       </section>
     </PageShell>
   );
