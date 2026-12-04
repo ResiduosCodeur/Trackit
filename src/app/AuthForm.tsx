@@ -2,6 +2,7 @@
 
 import { FormEvent, useState } from "react";
 import { signIn } from "next-auth/react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 
 import { EyeIcon, EyeOffIcon, LockIcon, MailIcon, UserIcon } from "@/components/icons";
@@ -168,6 +169,12 @@ export default function AuthForm({ returnTo = "/dashboard" }: { returnTo?: strin
             </button>
           </span>
         </label>
+
+        {isSignIn && (
+          <Link href="/forgot-password" className="self-end text-sm text-accent hover:underline">
+            Forgot password?
+          </Link>
+        )}
 
         {error ? (
           <p className="tk-error" role="alert">

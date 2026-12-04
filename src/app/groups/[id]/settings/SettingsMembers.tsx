@@ -7,8 +7,6 @@ import Avatar from "@/components/Avatar";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import { CrownIcon, MoreVerticalIcon, PlusIcon, UsersIcon } from "@/components/icons";
 import AddMemberForm from "../AddMemberForm";
-import Pagination from "@/components/Pagination";
-import { PAGE_SIZE } from "@/lib/pagination";
 
 interface Member {
   id: number;
@@ -20,16 +18,12 @@ interface Member {
 export default function SettingsMembers({
   groupId,
   members,
-  page,
-  memberCount,
   creatorId,
   currentUserId,
   canAdd,
 }: {
   groupId: number;
   members: Member[];
-  page: number;
-  memberCount: number;
   creatorId: number;
   currentUserId: number | null;
   canAdd: boolean;
@@ -94,7 +88,7 @@ export default function SettingsMembers({
       <div className="flex items-center justify-between gap-3">
         <h2 className="flex items-center gap-3 text-xl font-semibold text-ink">
           <UsersIcon className="text-2xl text-accent" />
-          Members ({memberCount})
+          Members ({members.length})
         </h2>
 
         {canAdd && !isAdding ? (
@@ -188,7 +182,6 @@ export default function SettingsMembers({
           );
         })}
       </ul>
-      <Pagination page={page} hasNext={page * PAGE_SIZE < memberCount} section="members" />
 
       {toRemove ? (
         <ConfirmDialog

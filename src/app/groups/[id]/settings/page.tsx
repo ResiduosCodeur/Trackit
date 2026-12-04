@@ -13,14 +13,12 @@ import LeaveGroupButton from "./LeaveGroupButton";
 import SettingsMembers from "./SettingsMembers";
 import ShareGroupLink from "./ShareGroupLink";
 import { groupInviteToken } from "@/lib/groupInviteLink";
-import { PAGE_SIZE, readPage, type PageSearch } from "@/lib/pagination";
 
 interface Group extends RowDataPacket {
   id: number;
   name: string;
   created_by: number;
   viewerId: number;
-  memberCount: number;
   successorName: string | null;
   allow_member_rename: number;
   allow_member_add: number;
@@ -35,10 +33,8 @@ interface GroupMember extends RowDataPacket {
 
 export default async function GroupSettingsPage({
   params,
-  searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: PageSearch;
 }) {
   const session = await getServerSession(authOptions);
 
@@ -58,7 +54,6 @@ export default async function GroupSettingsPage({
     `
       SELECT user_groups.id, user_groups.name, user_groups.created_by,
         user_groups.allow_member_rename, user_groups.allow_member_add, viewer.id AS viewerId,
-        (SELECT COUNT(*) FROM group_members m WHERE m.group_id = user_groups.id) AS memberCount,
         (SELECT u.username FROM group_members m JOIN users u ON u.id = m.user_id
          WHERE m.group_id = user_groups.id AND m.user_id <> user_groups.created_by
          ORDER BY m.user_id LIMIT 1) AS successorName
@@ -77,17 +72,15 @@ export default async function GroupSettingsPage({
     notFound();
   }
 
-  const page = await readPage(searchParams);
-  if (page > Math.ceil(group.memberCount / PAGE_SIZE)) redirect(`/groups/${groupId}/settings#members`);
   const [members] = await db.query<GroupMember[]>(
     `
       SELECT users.id, users.username AS name, users.email, users.image
       FROM group_members
       INNER JOIN users ON users.id = group_members.user_id
       WHERE group_members.group_id = ?
-      ORDER BY (users.id = ?) DESC, users.username, users.id LIMIT ? OFFSET ?
+      ORDER BY (users.id = ?) DESC, users.username, users.id
     `,
-    [groupId, group.created_by, PAGE_SIZE, (page - 1) * PAGE_SIZE],
+    [groupId, group.created_by],
   );
 
   const isCreator = group.viewerId === group.created_by;
@@ -121,9 +114,6 @@ export default async function GroupSettingsPage({
       ) : null}
 
       <SettingsMembers
-        key={page}
-        page={page}
-        memberCount={group.memberCount}
         groupId={group.id}
         members={members.map((m) => ({
           id: m.id,

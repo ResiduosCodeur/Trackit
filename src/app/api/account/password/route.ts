@@ -89,7 +89,7 @@ export async function POST(request: Request) {
     const newHash = await hashPassword(newPassword);
 
     await db.query<ResultSetHeader>(
-      "UPDATE users SET password_hash = ? WHERE id = ?",
+      "UPDATE users SET password_hash = ?, reset_token_hash = NULL, reset_requested_at = NULL WHERE id = ?",
       [newHash, user.id],
     );
 
