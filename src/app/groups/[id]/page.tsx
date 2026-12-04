@@ -8,7 +8,8 @@ import { db } from "@/lib/db";
 import { getGroupBalances } from "@/lib/balances";
 import { detectSplit } from "@/lib/splits";
 import Pagination from "@/components/Pagination";
-import { PAGE_SIZE, readPage, type PageSearch } from "@/lib/pagination";
+import ListSearch from "@/components/ListSearch";
+import { PAGE_SIZE, listQuery, readPage, readQuery, type PageSearch } from "@/lib/pagination";
 import PageShell from "@/components/PageShell";
 import Link from "next/link";
 import { cookies } from "next/headers";
@@ -124,27 +125,28 @@ export default async function GroupPage({
   );
 
   const page = await readPage(searchParams);
+  const query = await readQuery(searchParams);
   const [logRows] = await db.query<(Expense | SettlementRow)[]>(
     `SELECT 'expense' AS kind, e.id, e.description, e.amount, e.created_at,
             e.paid_by AS payer_id, ${historicalUsername("payer")} AS payer_name,
             NULL AS receiver_id, NULL AS receiver_name
      FROM expenses e JOIN users payer ON payer.id = e.paid_by
-     WHERE e.group_id = ?
+     WHERE e.group_id = ? AND LOCATE(LOWER(?), LOWER(COALESCE(NULLIF(e.description, ''), 'Expense'))) > 0
      UNION ALL
      SELECT 'settlement', s.id, NULL, s.amount, s.created_at,
             s.payer_id, ${historicalUsername("payer")}, s.receiver_id, ${historicalUsername("receiver")}
      FROM settlements s
      JOIN users payer ON payer.id = s.payer_id
      JOIN users receiver ON receiver.id = s.receiver_id
-     WHERE s.group_id = ? OR (
+     WHERE ? = '' AND (s.group_id = ? OR (
        s.group_id IS NULL
        AND s.payer_id IN (SELECT user_id FROM group_members WHERE group_id = ?)
        AND s.receiver_id IN (SELECT user_id FROM group_members WHERE group_id = ?)
-     )
+     ))
      ORDER BY created_at DESC, kind, id DESC LIMIT ? OFFSET ?`,
-    [groupId, groupId, groupId, groupId, PAGE_SIZE + 1, (page - 1) * PAGE_SIZE],
+    [groupId, query, query, groupId, groupId, groupId, PAGE_SIZE + 1, (page - 1) * PAGE_SIZE],
   );
-  if (page > 1 && !logRows.length) redirect(`/groups/${groupId}#logs`);
+  if (page > 1 && !logRows.length) redirect(`/groups/${groupId}${listQuery(query)}#logs`);
   const feed = logRows.slice(0, PAGE_SIZE);
   const expenseIds = feed.filter((row) => row.kind === "expense").map((row) => row.id);
   const [splitRows] = expenseIds.length ? await db.query<SplitRow[]>(
@@ -212,11 +214,14 @@ export default async function GroupPage({
 
       {/* Expenses */}
       <section id="logs" className="flex flex-col gap-4">
-        <div className="flex items-center justify-between gap-4">
+        <div className="flex flex-wrap items-center gap-3">
           <h2 className="text-2xl font-semibold tracking-tight text-ink">
             Logs
           </h2>
-          <AddExpenseModal groupId={group.id} members={memberList} />
+          <div className="order-last w-full sm:order-none sm:mr-auto sm:max-w-xs sm:flex-1">
+            <ListSearch query={query} label="Search expenses by name" />
+          </div>
+          <div className="ml-auto"><AddExpenseModal groupId={group.id} members={memberList} /></div>
         </div>
 
         {feed.length > 0 ? (
@@ -289,11 +294,11 @@ export default async function GroupPage({
         ) : (
           <div className="rounded-2xl border border-dashed border-white/15 bg-surface p-8 text-center">
             <p className="text-sm text-muted">
-              No expenses yet. Add the first one above.
+              {query ? "No expenses match your search." : "No expenses yet. Add the first one above."}
             </p>
           </div>
         )}
-        <Pagination page={page} hasNext={logRows.length > PAGE_SIZE} section="logs" />
+        <Pagination page={page} hasNext={logRows.length > PAGE_SIZE} section="logs" query={query} />
       </section>
     </PageShell>
   );

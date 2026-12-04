@@ -36,6 +36,13 @@ function Solid({ children, ...props }: IconProps) {
   );
 }
 
+export const SearchIcon = (p: IconProps) => (
+  <Stroke {...p}>
+    <circle cx="10.5" cy="10.5" r="6.5" />
+    <path d="m15.5 15.5 5 5" />
+  </Stroke>
+);
+
 export const RupeeIcon = (p: IconProps) => (
   <Stroke strokeWidth={2.3} {...p}>
     <path d="M6.5 4.5h11M6.5 9.5h11M6.5 4.5h3.8a4.5 4.5 0 0 1 0 9H6.5l8 6.5" />

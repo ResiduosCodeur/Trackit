@@ -28,16 +28,16 @@ interface GroupListRow extends RowDataPacket {
   memberCount: number;
 }
 
-export async function getGroupList(email: string, page: number) {
+export async function getGroupList(email: string, page: number, query: string) {
   const [groups] = await db.query<GroupListRow[]>(
     `SELECT g.id, g.name,
             (SELECT COUNT(*) FROM group_members members WHERE members.group_id = g.id) AS memberCount
      FROM users viewer
      JOIN group_members membership ON membership.user_id = viewer.id
      JOIN user_groups g ON g.id = membership.group_id
-     WHERE viewer.email = ?
+     WHERE viewer.email = ? AND LOCATE(LOWER(?), LOWER(g.name)) > 0
      ORDER BY g.created_at DESC, g.id DESC LIMIT ? OFFSET ?`,
-    [email, PAGE_SIZE + 1, (page - 1) * PAGE_SIZE],
+    [email, query, PAGE_SIZE + 1, (page - 1) * PAGE_SIZE],
   );
   return { groups: groups.slice(0, PAGE_SIZE), hasNext: groups.length > PAGE_SIZE };
 }
