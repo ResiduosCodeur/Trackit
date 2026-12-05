@@ -13,6 +13,7 @@ import { getPageUser } from "@/lib/currentUser";
 import { db } from "@/lib/db";
 
 import ProfileNameEditor from "./ProfileNameEditor";
+import UpiIdEditor from "./UpiIdEditor";
 import SignOutButton from "./SignOutButton";
 import PasswordSection from "./Passwordsection";
 import DeleteAccountButton from "./DeleteAccountButton";
@@ -22,6 +23,7 @@ interface UserProfile extends RowDataPacket {
   name: string;
   email: string;
   image: string | null;
+  upi_id: string | null;
   password_hash: string | null;
   created_at: Date;
 }
@@ -35,7 +37,7 @@ export default async function ProfilePage() {
 
   const [users] = await db.query<UserProfile[]>(
     `
-      SELECT username, name, email, image, password_hash, created_at
+      SELECT username, name, email, image, upi_id, password_hash, created_at
       FROM users
       WHERE email = ?
       LIMIT 1
@@ -99,6 +101,8 @@ export default async function ProfilePage() {
           ))}
         </dl>
       </section>
+
+      <UpiIdEditor initialId={user.upi_id ?? ""} />
 
       <div className="grid items-start gap-6 lg:grid-cols-[1.35fr_1fr]">
         {/* Security */}
