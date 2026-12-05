@@ -6,7 +6,7 @@ import { db } from "@/lib/db";
 export async function GET() {
   const viewer=await getCurrentUser();
   if (!viewer) return Response.json({error:"Sign in again"},{status:401});
-  const [profile]=await db.query<RowDataPacket[]>("SELECT id,username,name,email,image,created_at,(password_hash IS NOT NULL) AS hasPassword FROM users WHERE id=?",[viewer.id]);
+  const [profile]=await db.query<RowDataPacket[]>("SELECT id,username,name,email,image,upi_id,created_at,(password_hash IS NOT NULL) AS hasPassword FROM users WHERE id=?",[viewer.id]);
   const [invitations]=await db.execute<RowDataPacket[]>(
     `SELECT i.id, g.name AS groupName, u.username AS inviter
      FROM invitations i

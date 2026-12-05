@@ -21,6 +21,7 @@ interface GroupMember extends RowDataPacket {
   name: string;
   email: string;
   image: string | null;
+  upi_id: string | null;
 }
 
 interface Expense extends RowDataPacket {
@@ -86,7 +87,7 @@ export async function GET(req: Request, { params }: { params: Promise<{id:string
 
   const [members] = await db.query<GroupMember[]>(
     `
-      SELECT users.id, users.username AS name, users.email, users.image
+      SELECT users.id, users.username AS name, users.email, users.image, users.upi_id
       FROM group_members
       INNER JOIN users ON users.id = group_members.user_id
       WHERE group_members.group_id = ?

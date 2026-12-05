@@ -3,6 +3,7 @@ CREATE TABLE IF NOT EXISTS users (
     username VARCHAR(50) NOT NULL UNIQUE,
     name VARCHAR(255) NOT NULL,
     email VARCHAR(255) UNIQUE NOT NULL,
+    upi_id VARCHAR(255),
     password_hash VARCHAR(255),
     reset_token_hash BINARY(32) UNIQUE,
     reset_requested_at DATETIME,
