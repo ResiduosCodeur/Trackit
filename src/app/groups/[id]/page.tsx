@@ -33,6 +33,7 @@ interface GroupMember extends RowDataPacket {
   name: string;
   email: string;
   image: string | null;
+  upi_id: string | null;
 }
 
 interface Expense extends RowDataPacket {
@@ -114,7 +115,7 @@ export default async function GroupPage({
 
   const [members] = await db.query<GroupMember[]>(
     `
-      SELECT users.id, users.username AS name, users.email, users.image
+      SELECT users.id, users.username AS name, users.email, users.image, users.upi_id
       FROM group_members
       INNER JOIN users ON users.id = group_members.user_id
       WHERE group_members.group_id = ?
@@ -165,6 +166,14 @@ export default async function GroupPage({
 
   const { debts, simplifiedDebts } = await getGroupBalances(groupId);
   const currentUser = members.find((m) => m.email === viewer.email);
+  const payeeIds = new Set(
+    [...debts, ...simplifiedDebts]
+      .filter((debt) => debt.from.userId === currentUser?.id)
+      .map((debt) => debt.to.userId),
+  );
+  const payeeUpiIds = Object.fromEntries(
+    members.filter((member) => payeeIds.has(member.id)).map((member) => [member.id, member.upi_id]),
+  );
   const simplifiedPref =
     (await cookies()).get(`simplify_${groupId}`)?.value === "1";
 
@@ -206,6 +215,7 @@ export default async function GroupPage({
       <BalancesSection
         groupId={groupId}
         currentUserId={currentUser?.id ?? null}
+        payeeUpiIds={payeeUpiIds}
         debts={debts}
         simplifiedDebts={simplifiedDebts}
         initialSimplified={simplifiedPref}

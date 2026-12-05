@@ -10,12 +10,14 @@ import SettleUpModal from "./SettleUpModal";
 export default function BalancesSection({
   groupId,
   currentUserId,
+  payeeUpiIds,
   debts,
   simplifiedDebts,
   initialSimplified = false,
 }: {
   groupId: number;
   currentUserId: number | null;
+  payeeUpiIds: Record<number, string | null>;
   /** Who owes whom, pair by pair */
   debts: Debt[];
   /** Fewest-transfers version of the same balances */
@@ -101,6 +103,7 @@ export default function BalancesSection({
                       groupId={groupId}
                       counterparty={debt.to}
                       direction="pay"
+                      payeeUpiId={payeeUpiIds[debt.to.userId]}
                       suggestedAmount={debt.amount}
                     />
                   ) : owedToMe ? (
