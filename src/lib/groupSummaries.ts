@@ -43,7 +43,7 @@ export async function getGroupList(email: string, page: number, query: string) {
 }
 
 /** Every group the user belongs to, newest first, with the figures the cards show. */
-export async function getGroupSummaries(email: string): Promise<GroupSummary[]> {
+export async function getGroupSummaries(email: string, limit?: number): Promise<GroupSummary[]> {
   const [rows] = await db.query<SummaryRow[]>(
     `
       SELECT
@@ -56,9 +56,9 @@ export async function getGroupSummaries(email: string): Promise<GroupSummary[]> 
       INNER JOIN group_members gm ON gm.group_id = g.id
       INNER JOIN users me ON me.id = gm.user_id
       WHERE me.email = ?
-      ORDER BY g.created_at DESC
+      ORDER BY g.created_at DESC, g.id DESC ${limit === undefined ? "" : "LIMIT ?"}
     `,
-    [email],
+    limit === undefined ? [email] : [email, limit],
   );
 
   return Promise.all(
