@@ -18,9 +18,12 @@ export async function POST(_: Request,{params}:Context) {
     try {
       await connection.beginTransaction();
       const [existing] = await connection.execute<RowDataPacket[]>(
-        "SELECT id FROM user_groups WHERE id = ? FOR SHARE", [id],
+        "SELECT id FROM user_groups WHERE id = ? FOR UPDATE", [id],
       );
-      if (!existing.length) throw new Error("Group no longer exists");
+      if (!existing.length) {
+        await connection.rollback();
+        return Response.json({error:"Group no longer exists"},{status:404});
+      }
       await connection.execute(
         `UPDATE invitations SET status = 'accepted', responded_at = CURRENT_TIMESTAMP
          WHERE group_id = ? AND recipient_id = ? AND status = 'pending'`,

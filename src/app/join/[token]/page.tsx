@@ -32,7 +32,7 @@ export default async function JoinPage({ params }: { params: Promise<{ token: st
     try {
       await connection.beginTransaction();
       const [existing] = await connection.execute<RowDataPacket[]>(
-        "SELECT id FROM user_groups WHERE id = ? FOR SHARE", [id],
+        "SELECT id FROM user_groups WHERE id = ? FOR UPDATE", [id],
       );
       if (!existing.length) notFound();
       await connection.execute(
