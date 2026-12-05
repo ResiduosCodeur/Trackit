@@ -1,4 +1,5 @@
-import { getServerSession } from "next-auth";
+import { redirect } from "next/navigation";
+import { getServerSession, type Session } from "next-auth";
 import type { RowDataPacket } from "mysql2";
 
 import { authOptions } from "./auth";
@@ -7,6 +8,7 @@ import { db } from "./db";
 interface UserRow extends RowDataPacket {
   id: number;
   username: string;
+  name: string;
   email: string;
   image: string | null;
 }
@@ -17,8 +19,10 @@ interface UserRow extends RowDataPacket {
  * to pick up a rename straight away.
  */
 export async function getCurrentUser() {
-  const session = await getServerSession(authOptions);
+  return findSessionUser(await getServerSession(authOptions));
+}
 
+export async function findSessionUser(session: Session | null) {
   if (!session?.user?.email) return null;
 
   const [users] = await db.query<UserRow[]>(
@@ -27,4 +31,15 @@ export async function getCurrentUser() {
   );
 
   return users[0] ?? null;
+}
+
+export async function getPageUser(inviteToken?: string) {
+  const session = await getServerSession(authOptions);
+  if (!session?.user?.email) return null;
+
+  const user = await findSessionUser(session);
+  if (!user) {
+    redirect(inviteToken ? `/choose-username?invite=${encodeURIComponent(inviteToken)}` : "/choose-username");
+  }
+  return user;
 }

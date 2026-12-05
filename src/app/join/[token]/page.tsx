@@ -2,7 +2,7 @@ import { notFound, redirect } from "next/navigation";
 import type { RowDataPacket } from "mysql2";
 
 import AuthForm from "@/app/AuthForm";
-import { getCurrentUser } from "@/lib/currentUser";
+import { getPageUser } from "@/lib/currentUser";
 import { db } from "@/lib/db";
 import { invitedGroupId } from "@/lib/groupInviteLink";
 
@@ -11,7 +11,7 @@ export default async function JoinPage({ params }: { params: Promise<{ token: st
   const groupId = invitedGroupId(token);
   if (!groupId) notFound();
 
-  const user = await getCurrentUser();
+  const user = await getPageUser(token);
   const [groups] = await db.execute<RowDataPacket[]>(
     `SELECT g.name, m.user_id AS memberId FROM user_groups g
      LEFT JOIN group_members m ON m.group_id = g.id AND m.user_id = ?
@@ -25,7 +25,7 @@ export default async function JoinPage({ params }: { params: Promise<{ token: st
     "use server";
     const id = invitedGroupId(token);
     if (!id) notFound();
-    const recipient = await getCurrentUser();
+    const recipient = await getPageUser(token);
     if (!recipient) redirect(`/join/${token}`);
 
     const connection = await db.getConnection();

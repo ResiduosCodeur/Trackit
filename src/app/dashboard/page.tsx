@@ -1,12 +1,10 @@
 import Image from "next/image";
 import Link from "next/link";
-import { getServerSession } from "next-auth";
 import { redirect } from "next/navigation";
 
 import PageShell from "@/components/PageShell";
 import { ArrowRightIcon } from "@/components/icons";
-import { authOptions } from "@/lib/auth";
-import { getCurrentUser } from "@/lib/currentUser";
+import { getPageUser } from "@/lib/currentUser";
 import { getGroupSummaries } from "@/lib/groupSummaries";
 import CreateGroupButton from "./CreateGroupButton";
 import GroupCard from "./GroupCard";
@@ -15,14 +13,13 @@ import Greeting from "./Greeting";
 const DASHBOARD_GROUP_LIMIT = 3;
 
 export default async function Dashboard() {
-  const session = await getServerSession(authOptions);
+  const viewer = await getPageUser();
 
-  if (!session?.user?.email) {
+  if (!viewer) {
     redirect("/");
   }
 
-  const user = await getCurrentUser();
-  const groups = await getGroupSummaries(session.user.email);
+  const groups = await getGroupSummaries(viewer.email);
   const shown = groups.slice(0, DASHBOARD_GROUP_LIMIT);
 
   return (
@@ -35,7 +32,7 @@ export default async function Dashboard() {
           </span>
         </p>
         <h1 className="mt-1 flex items-center gap-3 text-4xl font-semibold tracking-tight text-ink sm:text-5xl">
-          {user?.name || "there"}
+          {viewer.name || "there"}
         </h1>
         <p className="mt-2 text-muted sm:text-lg">
           Keep track of shared expenses, all in one place.

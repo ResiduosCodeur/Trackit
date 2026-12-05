@@ -1,9 +1,8 @@
 import { historicalUsername } from "@/lib/username";
-import { getServerSession } from "next-auth";
 import { notFound, redirect } from "next/navigation";
 import type { RowDataPacket } from "mysql2";
 
-import { authOptions } from "@/lib/auth";
+import { getPageUser } from "@/lib/currentUser";
 import { db } from "@/lib/db";
 import { getGroupBalances } from "@/lib/balances";
 import { detectSplit } from "@/lib/splits";
@@ -76,9 +75,9 @@ export default async function GroupPage({
   searchParams: PageSearch;
   params: Promise<{ id: string }>;
 }) {
-  const session = await getServerSession(authOptions);
+  const viewer = await getPageUser();
 
-  if (!session?.user?.email) {
+  if (!viewer) {
     redirect("/");
   }
 
@@ -104,7 +103,7 @@ export default async function GroupPage({
       WHERE user_groups.id = ? AND viewer.email = ?
       LIMIT 1
     `,
-    [groupId, session.user.email],
+    [groupId, viewer.email],
   );
 
   const group = groups[0];
@@ -165,7 +164,7 @@ export default async function GroupPage({
   }
 
   const { debts, simplifiedDebts } = await getGroupBalances(groupId);
-  const currentUser = members.find((m) => m.email === session.user!.email);
+  const currentUser = members.find((m) => m.email === viewer.email);
   const simplifiedPref =
     (await cookies()).get(`simplify_${groupId}`)?.value === "1";
 

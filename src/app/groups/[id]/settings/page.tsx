@@ -1,10 +1,9 @@
-import { getServerSession } from "next-auth";
 import { notFound, redirect } from "next/navigation";
 import type { RowDataPacket } from "mysql2";
 
 import { GroupIcon } from "@/components/CategoryIcon";
 import PageShell from "@/components/PageShell";
-import { authOptions } from "@/lib/auth";
+import { getPageUser } from "@/lib/currentUser";
 import { db } from "@/lib/db";
 import DeleteGroupButton from "./DeleteGroupButton";
 import GroupNameCard from "./GroupNameCard";
@@ -36,9 +35,9 @@ export default async function GroupSettingsPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
-  const session = await getServerSession(authOptions);
+  const viewer = await getPageUser();
 
-  if (!session?.user?.email) {
+  if (!viewer) {
     redirect("/");
   }
 
@@ -63,7 +62,7 @@ export default async function GroupSettingsPage({
       WHERE user_groups.id = ? AND viewer.email = ?
       LIMIT 1
     `,
-    [groupId, session.user.email],
+    [groupId, viewer.email],
   );
 
   const group = groups[0];

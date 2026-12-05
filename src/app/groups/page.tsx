@@ -2,26 +2,25 @@ import Link from "next/link";
 import Pagination from "@/components/Pagination";
 import ListSearch from "@/components/ListSearch";
 import { listQuery, readPage, readQuery, type PageSearch } from "@/lib/pagination";
-import { getServerSession } from "next-auth";
 import { redirect } from "next/navigation";
 
 import { GroupIcon } from "@/components/CategoryIcon";
 import PageShell from "@/components/PageShell";
 import { ArrowRightIcon } from "@/components/icons";
-import { authOptions } from "@/lib/auth";
+import { getPageUser } from "@/lib/currentUser";
 import { getGroupList } from "@/lib/groupSummaries";
 import CreateGroupButton from "../dashboard/CreateGroupButton";
 
 export default async function GroupsPage({ searchParams }: { searchParams: PageSearch }) {
-  const session = await getServerSession(authOptions);
+  const viewer = await getPageUser();
 
-  if (!session?.user?.email) {
+  if (!viewer) {
     redirect("/");
   }
 
   const page = await readPage(searchParams);
   const query = await readQuery(searchParams);
-  const { groups, hasNext } = await getGroupList(session.user.email, page, query);
+  const { groups, hasNext } = await getGroupList(viewer.email, page, query);
   if (page > 1 && !groups.length) redirect("/groups" + listQuery(query));
 
   return (

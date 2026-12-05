@@ -1,4 +1,3 @@
-import { randomUUID } from "node:crypto";
 import { AuthOptions } from "next-auth";
 import type { RowDataPacket } from "mysql2";
 import CredentialsProvider from "next-auth/providers/credentials";
@@ -64,26 +63,7 @@ export const authOptions: AuthOptions = {
 
   callbacks: {
     async signIn({ user }) {
-      if (!user.email) {
-        return false;
-      }
-
-      const [rows] = await db.query<UserAccount[]>(
-        "SELECT id FROM users WHERE email = ? LIMIT 1",
-        [user.email],
-      );
-
-      if (rows.length === 0) {
-        const base = user.name?.toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 30) || "user";
-        const username = `${base}_${randomUUID().slice(0, 8)}`;
-
-        await db.query(
-          "INSERT INTO users (name, username, email, image) VALUES (?, ?, ?, ?)",
-          [user.name ?? username, username, user.email, user.image ?? null],
-        );
-      }
-
-      return true;
+      return Boolean(user.email);
     },
     async redirect({ url, baseUrl }) {
       const destination = new URL(url, baseUrl);

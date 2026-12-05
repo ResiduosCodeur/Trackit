@@ -1,4 +1,3 @@
-import { getServerSession } from "next-auth";
 import { redirect } from "next/navigation";
 import type { RowDataPacket } from "mysql2";
 
@@ -10,7 +9,7 @@ import {
   MailIcon,
   UserIcon,
 } from "@/components/icons";
-import { authOptions } from "@/lib/auth";
+import { getPageUser } from "@/lib/currentUser";
 import { db } from "@/lib/db";
 
 import ProfileNameEditor from "./ProfileNameEditor";
@@ -28,9 +27,9 @@ interface UserProfile extends RowDataPacket {
 }
 
 export default async function ProfilePage() {
-  const session = await getServerSession(authOptions);
+  const viewer = await getPageUser();
 
-  if (!session?.user?.email) {
+  if (!viewer) {
     redirect("/");
   }
 
@@ -41,7 +40,7 @@ export default async function ProfilePage() {
       WHERE email = ?
       LIMIT 1
     `,
-    [session.user.email],
+    [viewer.email],
   );
 
   const user = users[0];
