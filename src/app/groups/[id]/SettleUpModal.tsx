@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useState } from "react";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { QRCodeSVG } from "qrcode.react";
 
@@ -127,7 +128,7 @@ export default function SettleUpModal({
             </label>
 
             {paymentUri ? (
-              <figure className="flex flex-col items-center gap-3 text-center">
+              <figure className="flex flex-col items-center gap-3 text-center [@media(hover:none)_and_(pointer:coarse)]:hidden">
                 <QRCodeSVG value={paymentUri} size={208} marginSize={4} level="M"
                   role="img" title={`Pay ₹${Number(amount).toFixed(2)} to ${counterparty.name} via UPI`} />
                 <figcaption className="text-sm text-muted">
@@ -146,6 +147,18 @@ export default function SettleUpModal({
                 {error}
               </p>
             ) : null}
+
+            {paymentUri && !isSaving && (
+              <div className="hidden flex-col gap-2 [@media(hover:none)_and_(pointer:coarse)]:flex">
+                <a className="tk-btn-soft gap-2 !py-3" href={paymentUri}>
+                  <Image src="/images/upi.png" alt="" width={40} height={24} className="h-6 w-10 object-contain" />
+                  Pay with UPI app
+                </a>
+                <p className="text-center text-sm text-muted">
+                  Pay <span className="break-all font-medium text-ink">{payeeUpiId}</span>, then return here to record the payment once it succeeds.
+                </p>
+              </div>
+            )}
 
             <div className="grid grid-cols-2 gap-3 border-t border-white/8 pt-5 sm:flex sm:justify-center">
               <button
