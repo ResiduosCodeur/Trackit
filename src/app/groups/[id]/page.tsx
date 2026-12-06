@@ -18,6 +18,7 @@ import { SettingsIcon } from "@/components/icons";
 import { formatINR } from "@/lib/format";
 import AddExpenseModal from "./AddExpenseModal";
 import EditExpenseModal from "./EditExpenseModal";
+import EditSettlementModal from "./EditSettlementModal";
 import BalancesSection from "./BalancesSection";
 
 interface Group extends RowDataPacket {
@@ -241,14 +242,13 @@ export default async function GroupPage({
                 const youPaid = settlement.payer_id === currentUser?.id;
                 const youReceived = settlement.receiver_id === currentUser?.id;
 
-                return (
-                  <li key={`${item.kind}-${item.id}`}>
-                    <div className="tk-card flex w-full items-center gap-3 p-3.5 sm:gap-4 sm:p-4">
+                const payment = `${youPaid ? "You" : settlement.payer_name} paid ${youReceived ? "you" : settlement.receiver_name}`;
+                const row = (
+                    <>
                       <SettleIcon />
                       <span className="min-w-0 flex-1">
                         <span className="block truncate font-semibold text-ink">
-                          {youPaid ? "You" : settlement.payer_name} paid{" "}
-                          {youReceived ? "you" : settlement.receiver_name}
+                          {payment}
                         </span>
                         <span className="mt-0.5 block truncate text-xs text-muted sm:text-sm">
                           Settlement · {formatShortDate(settlement.created_at)}
@@ -257,7 +257,22 @@ export default async function GroupPage({
                       <span className="tabular-amount text-base font-semibold text-pos sm:text-lg">
                         {formatINR(Number(settlement.amount), 2)}
                       </span>
-                    </div>
+                    </>
+                );
+                return (
+                  <li key={`${item.kind}-${item.id}`}>
+                    {youPaid || youReceived ? (
+                      <EditSettlementModal
+                        groupId={groupId}
+                        settlementId={settlement.id}
+                        amount={Number(settlement.amount).toFixed(2)}
+                        description={`${payment} on ${formatShortDate(settlement.created_at)}`}
+                      >
+                        {row}
+                      </EditSettlementModal>
+                    ) : (
+                      <div className="tk-card flex w-full items-center gap-3 px-4 py-3.5 sm:gap-4 sm:px-5">{row}</div>
+                    )}
                   </li>
                 );
               }
