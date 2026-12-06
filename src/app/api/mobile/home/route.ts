@@ -16,5 +16,5 @@ export async function GET() {
     [viewer.id],
   );
   const [counts] = await db.query<RowDataPacket[]>("SELECT COUNT(*) AS total FROM group_members WHERE user_id = ?", [viewer.id]);
-  return Response.json({user:profile[0],invitations,groupCount:Number(counts[0].total),groups:await getGroupSummaries(viewer.email,3)}, {headers:{"Cache-Control":"private, no-store"}});
+  return Response.json({user:profile[0],invitations,groupCount:Number(counts[0].total),groups:await getGroupSummaries(viewer.email,6)}, {headers:{"Cache-Control":"private, no-store"}});
 }

@@ -1,7 +1,6 @@
 "use client";
 
 import { FormEvent, useState } from "react";
-import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { QRCodeSVG } from "qrcode.react";
 
@@ -17,7 +16,8 @@ interface Props {
    * "receive": `counterparty` owes the current user and has paid them.
    */
   direction: "pay" | "receive";
-  payeeUpiId?: string | null;
+  payeeName: string;
+  payeeUpiId: string | null;
   /** Pre-fill with the outstanding amount */
   suggestedAmount: number;
 }
@@ -26,6 +26,7 @@ export default function SettleUpModal({
   groupId,
   counterparty,
   direction,
+  payeeName,
   payeeUpiId,
   suggestedAmount,
 }: Props) {
@@ -34,15 +35,29 @@ export default function SettleUpModal({
   const [amount, setAmount] = useState(suggestedAmount.toFixed(2));
   const [error, setError] = useState("");
   const [isSaving, setIsSaving] = useState(false);
+  const [showMobileQr, setShowMobileQr] = useState(false);
+  const [copyStatus, setCopyStatus] = useState("");
   const validAmount = /^\d+(\.\d{1,2})?$/.test(amount) && Number(amount) > 0 && Number(amount) <= 99_999_999.99;
-  const paymentUri = isOpen && direction === "pay" && payeeUpiId && validAmount
-    ? `upi://pay?pa=${encodeURIComponent(payeeUpiId)}&pn=${encodeURIComponent(counterparty.name)}&am=${Number(amount).toFixed(2)}&cu=INR`
+  const paymentUri = isOpen && payeeUpiId && validAmount
+    ? `upi://pay?pa=${encodeURIComponent(payeeUpiId)}&pn=${encodeURIComponent(payeeName)}&am=${Number(amount).toFixed(2)}&cu=INR`
     : null;
 
   function openModal() {
     setAmount(suggestedAmount.toFixed(2));
     setError("");
+    setShowMobileQr(false);
+    setCopyStatus("");
     setIsOpen(true);
+  }
+
+  async function copyUpiId() {
+    if (!payeeUpiId) return;
+    try {
+      await navigator.clipboard.writeText(payeeUpiId);
+      setCopyStatus("UPI ID copied.");
+    } catch {
+      setCopyStatus("Touch and hold the UPI ID to copy it.");
+    }
   }
 
   function closeModal() {
@@ -127,18 +142,42 @@ export default function SettleUpModal({
               />
             </label>
 
+            {payeeUpiId && (
+              <div className="flex flex-col gap-2 md:hidden">
+                <span className="text-sm text-muted">{direction === "receive" ? "Your UPI ID" : "Receiver’s UPI ID"}</span>
+                <div className="flex items-center justify-between gap-3">
+                  <span className="min-w-0 select-all break-all font-medium text-ink">{payeeUpiId}</span>
+                  <button className="tk-btn-soft shrink-0" type="button" onClick={copyUpiId} aria-label="Copy UPI ID">
+                    Copy
+                  </button>
+                </div>
+                <span className="empty:hidden text-sm text-muted" role="status">{copyStatus}</span>
+                <button
+                  className="tk-btn-soft !py-3"
+                  type="button"
+                  disabled={!paymentUri || isSaving}
+                  aria-expanded={Boolean(showMobileQr && paymentUri)}
+                  onClick={() => setShowMobileQr((visible) => !visible)}
+                >
+                  {showMobileQr && paymentUri ? "Hide QR code" : "Generate QR code"}
+                </button>
+              </div>
+            )}
+
             {paymentUri ? (
-              <figure className="flex flex-col items-center gap-3 text-center [@media(hover:none)_and_(pointer:coarse)]:hidden">
+              <figure className={`${showMobileQr ? "flex" : "hidden"} flex-col items-center gap-3 text-center md:flex`}>
                 <QRCodeSVG value={paymentUri} size={208} marginSize={4} level="M"
-                  role="img" title={`Pay ₹${Number(amount).toFixed(2)} to ${counterparty.name} via UPI`} />
+                  role="img" title={`Pay ₹${Number(amount).toFixed(2)} to ${payeeName} via UPI`} />
                 <figcaption className="text-sm text-muted">
-                  Scan with your UPI app to pay <span className="break-all font-medium text-ink">{payeeUpiId}</span>.
+                  {direction === "receive" ? "Show this code to the sender to receive payment at" : "Scan with your UPI app to pay"}{" "}
+                  <span className="break-all font-medium text-ink">{payeeUpiId}</span>.
                   {" "}Record the payment here once it succeeds.
                 </figcaption>
               </figure>
-            ) : direction === "pay" && !payeeUpiId ? (
+            ) : !payeeUpiId ? (
               <p className="text-sm text-muted">
-                {counterparty.name} hasn’t added a UPI ID. You can still record a payment made another way.
+                {direction === "receive" ? "Add a UPI ID to your profile to generate a QR code." : `${payeeName} hasn’t added a UPI ID.`}
+                {" "}You can still record a payment made another way.
               </p>
             ) : null}
 
@@ -147,18 +186,6 @@ export default function SettleUpModal({
                 {error}
               </p>
             ) : null}
-
-            {paymentUri && !isSaving && (
-              <div className="hidden flex-col gap-2 [@media(hover:none)_and_(pointer:coarse)]:flex">
-                <a className="tk-btn-soft gap-2 !py-3" href={paymentUri}>
-                  <Image src="/images/upi.png" alt="" width={40} height={24} className="h-6 w-10 object-contain" />
-                  Pay with UPI app
-                </a>
-                <p className="text-center text-sm text-muted">
-                  Pay <span className="break-all font-medium text-ink">{payeeUpiId}</span>, then return here to record the payment once it succeeds.
-                </p>
-              </div>
-            )}
 
             <div className="grid grid-cols-2 gap-3 border-t border-white/8 pt-5 sm:flex sm:justify-center">
               <button

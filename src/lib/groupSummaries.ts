@@ -28,6 +28,13 @@ interface GroupListRow extends RowDataPacket {
   memberCount: number;
 }
 
+export async function getGroupCount(userId: number) {
+  const [rows] = await db.execute<RowDataPacket[]>(
+    "SELECT COUNT(*) AS total FROM group_members WHERE user_id = ?", [userId],
+  );
+  return Number(rows[0].total);
+}
+
 export async function getGroupList(email: string, page: number, query: string) {
   const [groups] = await db.query<GroupListRow[]>(
     `SELECT g.id, g.name,

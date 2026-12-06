@@ -98,19 +98,13 @@ export default function BalancesSection({
                   <span className={`tabular-amount text-base font-semibold sm:text-lg ${amountTone}`}>
                     {formatINR(debt.amount, 2)}
                   </span>
-                  {iOwe ? (
+                  {iOwe || owedToMe ? (
                     <SettleUpModal
                       groupId={groupId}
-                      counterparty={debt.to}
-                      direction="pay"
+                      counterparty={iOwe ? debt.to : debt.from}
+                      direction={iOwe ? "pay" : "receive"}
+                      payeeName={debt.to.name}
                       payeeUpiId={payeeUpiIds[debt.to.userId]}
-                      suggestedAmount={debt.amount}
-                    />
-                  ) : owedToMe ? (
-                    <SettleUpModal
-                      groupId={groupId}
-                      counterparty={debt.from}
-                      direction="receive"
                       suggestedAmount={debt.amount}
                     />
                   ) : (

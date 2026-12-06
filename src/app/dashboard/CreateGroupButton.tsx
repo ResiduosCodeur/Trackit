@@ -1,21 +1,15 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { FormEvent, useState } from "react";
+import { FormEvent, useRef, useState } from "react";
 
-import { ArrowRightIcon, UsersIcon } from "@/components/icons";
+import { PlusIcon } from "@/components/icons";
+import ModalShell from "@/components/ModalShell";
 
-/**
- * Create-group form.
- *  - "hero":    dashboard card, arrow on the button
- *  - "compact": the all-groups page, plain "Create" button
- */
-export default function CreateGroupButton({
-  variant = "hero",
-}: {
-  variant?: "hero" | "compact";
-}) {
+export default function CreateGroupButton() {
   const router = useRouter();
+  const trigger = useRef<HTMLButtonElement>(null);
+  const [isOpen, setIsOpen] = useState(false);
   const [name, setName] = useState("");
   const [error, setError] = useState("");
   const [isCreating, setIsCreating] = useState(false);
@@ -49,6 +43,7 @@ export default function CreateGroupButton({
         return;
       }
 
+      setIsOpen(false);
       router.push(`/groups/${data.groupId}`);
     } catch {
       setError("Could not create the group. Please try again.");
@@ -57,40 +52,55 @@ export default function CreateGroupButton({
     }
   }
 
-  const label = isCreating ? "Creating..." : variant === "hero" ? "Create group" : "Create";
-
   return (
-    <form className="flex flex-col gap-3" onSubmit={createGroup}>
-      <div className={`flex gap-3 ${variant === "hero" ? "flex-col sm:flex-row" : "flex-col sm:flex-row"}`}>
-        <label className="relative min-w-0 flex-1" htmlFor="group-name">
-          <span className="sr-only">Group name</span>
-          <UsersIcon className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-xl text-muted" />
-          <input
-            className="tk-input !py-3.5 !pl-12"
-            id="group-name"
-            name="name"
-            type="text"
-            value={name}
-            maxLength={255}
-            placeholder="Group name"
-            disabled={isCreating}
-            onChange={(event) => setName(event.target.value)}
-          />
-        </label>
-        <button
-          className="tk-btn-primary !py-3.5 sm:px-6"
-          type="submit"
-          disabled={isCreating || !name.trim()}
+    <>
+      <button
+        ref={trigger}
+        type="button"
+        aria-label="Create group"
+        aria-haspopup="dialog"
+        title="Create group"
+        className="tk-btn-primary fixed right-5 bottom-[calc(1.25rem+env(safe-area-inset-bottom))] z-30 size-14 !rounded-full !p-0 shadow-lg sm:right-8"
+        onClick={() => {
+          setName("");
+          setError("");
+          setIsOpen(true);
+        }}
+      >
+        <PlusIcon className="text-2xl" />
+      </button>
+      {isOpen && (
+        <ModalShell
+          title="Create group"
+          size="sm"
+          busy={isCreating}
+          onClose={() => {
+            setIsOpen(false);
+            trigger.current?.focus();
+          }}
         >
-          {label}
-          {variant === "hero" && !isCreating ? <ArrowRightIcon className="text-lg" /> : null}
-        </button>
-      </div>
-      {error ? (
-        <p className="tk-error" role="alert">
-          {error}
-        </p>
-      ) : null}
-    </form>
+          <form className="flex flex-col gap-4" onSubmit={createGroup}>
+            <label className="flex flex-col gap-2 text-sm font-medium">
+              Group name
+              <input
+                autoFocus
+                className="tk-input"
+                name="name"
+                type="text"
+                value={name}
+                maxLength={255}
+                required
+                disabled={isCreating}
+                onChange={(event) => setName(event.target.value)}
+              />
+            </label>
+            {error && <p className="tk-error" role="alert">{error}</p>}
+            <button className="tk-btn-primary" type="submit" disabled={isCreating || !name.trim()}>
+              {isCreating ? "Creating..." : "Create group"}
+            </button>
+          </form>
+        </ModalShell>
+      )}
+    </>
   );
 }

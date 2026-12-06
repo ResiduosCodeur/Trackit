@@ -8,7 +8,7 @@ import { GroupIcon } from "@/components/CategoryIcon";
 import PageShell from "@/components/PageShell";
 import { ArrowRightIcon } from "@/components/icons";
 import { getPageUser } from "@/lib/currentUser";
-import { getGroupList } from "@/lib/groupSummaries";
+import { getGroupCount, getGroupList } from "@/lib/groupSummaries";
 import CreateGroupButton from "../dashboard/CreateGroupButton";
 
 export default async function GroupsPage({ searchParams }: { searchParams: PageSearch }) {
@@ -20,23 +20,22 @@ export default async function GroupsPage({ searchParams }: { searchParams: PageS
 
   const page = await readPage(searchParams);
   const query = await readQuery(searchParams);
-  const { groups, hasNext } = await getGroupList(viewer.email, page, query);
+  const [{ groups, hasNext }, groupCount] = await Promise.all([
+    getGroupList(viewer.email, page, query),
+    getGroupCount(viewer.id),
+  ]);
   if (page > 1 && !groups.length) redirect("/groups" + listQuery(query));
 
   return (
     <PageShell>
 
-      <section className="space-y-4">
-        <h1 className="text-2xl font-semibold tracking-tight text-ink sm:text-5xl">Create Group</h1>
-        <div className="tk-card p-6">
-          <CreateGroupButton variant="compact" />
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <h1 className="text-2xl font-semibold tracking-tight text-ink sm:text-5xl">Your groups</h1>
+          <span className="rounded-full border border-white/8 bg-surface px-3 py-1 text-sm text-muted">
+            {groupCount} {groupCount === 1 ? "group" : "groups"}
+          </span>
         </div>
-      </section>
-
-      <div className="flex items-center justify-between gap-3">
-        <h2 className="shrink-0 text-2xl font-semibold tracking-tight text-ink sm:text-5xl">
-          Your groups
-        </h2>
         <ListSearch query={query} label="Search groups by name" />
       </div>
       {groups.length > 0 ? (
@@ -63,10 +62,11 @@ export default async function GroupsPage({ searchParams }: { searchParams: PageS
         </ul>
       ) : (
         <div className="rounded-2xl border border-dashed border-white/15 bg-surface p-8 text-center">
-          <p className="text-sm text-muted">{query ? "No groups match your search." : "No groups yet. Create one above to get started."}</p>
+          <p className="text-sm text-muted">{query ? "No groups match your search." : "No groups yet. Use the + button to create your first group."}</p>
         </div>
       )}
       <Pagination page={page} hasNext={hasNext} section="groups" query={query} />
+      <CreateGroupButton />
     </PageShell>
   );
 }

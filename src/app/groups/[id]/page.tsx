@@ -168,7 +168,7 @@ export default async function GroupPage({
   const currentUser = members.find((m) => m.email === viewer.email);
   const payeeIds = new Set(
     [...debts, ...simplifiedDebts]
-      .filter((debt) => debt.from.userId === currentUser?.id)
+      .filter((debt) => debt.from.userId === currentUser?.id || debt.to.userId === currentUser?.id)
       .map((debt) => debt.to.userId),
   );
   const payeeUpiIds = Object.fromEntries(
