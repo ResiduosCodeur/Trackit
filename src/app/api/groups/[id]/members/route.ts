@@ -54,7 +54,7 @@ export async function GET(request: Request, context: MemberRouteContext) {
     const [matches] = await db.query<RowDataPacket[]>(
       `SELECT u.id, u.username
        FROM users u
-       WHERE u.username LIKE ? ESCAPE '!'
+       WHERE LOWER(u.username) LIKE LOWER(?) ESCAPE '!'
          AND u.email <> CONCAT('deleted-', u.id, '@deleted.invalid')
          AND NOT EXISTS (
            SELECT 1 FROM group_members gm WHERE gm.group_id = ? AND gm.user_id = u.id
